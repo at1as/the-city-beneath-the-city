@@ -978,7 +978,7 @@ $('#play').onclick = toggle
 const hide = () => document.body.classList.toggle('hidden')
 $('#hide').onclick = hide
 $('#show').onclick = hide
-const sound = createSound()
+const sound = createSound($('#loading')?.audioContext)
 const soundBtn = $('#sound')
 function syncSoundBtn() {
   const m = sound.muted
@@ -1336,7 +1336,14 @@ export async function boot() {
     requestAnimationFrame(frame)
   }
   frame(last)
+  const choice = $('#loading').dataset.choice
   $('#loading').remove()
+  if (choice) {
+    // Carry the hosted entrance selection through the existing controls.
+    if (choice === 'map') dismissWelcome()
+    document.getElementById(choice).click()
+    if (!welcome.open && !dialog.open) canvas.focus({ preventScroll: true })
+  }
   window.addEventListener('pointerdown', wakeAudio, { passive: true })
 }
 boot().catch((err) => {

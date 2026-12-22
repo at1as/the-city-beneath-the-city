@@ -20,7 +20,7 @@ assert.equal(Buffer.from(embedded[1], 'base64').toString(), text)
 const files = new Set([notices, 'cover.jpg', ...readdirSync('dist/assets').map(file => 'assets/' + file)])
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 
-async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = false, missing = false, failScript = false } = {}) {
+async function visit(url, tracked, { play = false, pick = false, js = true, phone = 0, noGL = false, missing = false, failScript = false } = {}) {
   const page = await browser.newPage({
     viewport: { width: phone || (js ? 900 : 390), height: phone === 390 ? 844 : 680 },
     isMobile: !!phone, hasTouch: !!phone,
@@ -37,6 +37,7 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
     })
   }
   const assets = []
+  let moduleRequests = 0
   const root = new URL('.', url).href
   const external = []
   const errors = []
@@ -48,6 +49,7 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
     }
     const name = request.slice(root.length)
     if (request.startsWith(root) && files.has(name)) {
+      if (name.endsWith('.js')) moduleRequests++
       // The isolation checks only need the head, not a second WebGL scene.
       if (failScript && name.endsWith('.js')) {
         failScript = false
@@ -63,6 +65,17 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
   })
   const retryScript = failScript
   await page.goto(url, { timeout: 90000 })
+  const direct = new URL(url).searchParams.has('walk')
+  const ready = () => page.locator('#loading').waitFor({ state: 'detached', timeout: 90000 })
+  if (js && !noGL && !direct) {
+    await page.waitForSelector('#loading.choosing')
+    assert.ok(assets.includes('assets/centre-eaton.jpg'))
+    assert.equal(moduleRequests, 0)
+    assert.equal(assets.some(name => /\.(bin|webp)$/.test(name)), false)
+    assert.deepEqual(await page.locator('h1:visible').allTextContents(), ['The City Beneath the City'])
+  }
+  if (direct) assert.equal(moduleRequests, 1)
+  if (retryScript || missing) await page.click('#introStart')
   if (retryScript) {
     await page.waitForSelector('#launchHelp')
     assert.match(await page.textContent('#launchAdvice'), /download/)
@@ -79,6 +92,7 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
     await page.waitForSelector('#launchHelp')
     assert.match(await page.textContent('#launchTitle'), /WebGL 2/)
     assert.equal(await page.isVisible('#openGame'), false)
+    assert.equal(moduleRequests, 0)
     assert.equal(assets.some(name => /\.(js|bin|webp)$/.test(name)), false)
     assert.deepEqual(await page.locator('h1:visible').allTextContents(), ['The City Beneath the City'])
     assert.match(await page.innerText('.walkSummary'), /Gare Centrale/)
@@ -88,7 +102,15 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
     await Promise.all([page.waitForEvent('load'), page.tap('#retry')])
     assert.equal(page.url(), url)
   }
-  if (play) await page.locator('#loading').waitFor({ state: 'detached', timeout: 90000 })
+  if (play) await page.waitForSelector('#loading.choosing')
+  if (phone === 375) {
+    await page.setViewportSize({ width: 320, height: 568 })
+    await page.evaluate(() => document.fonts.ready)
+    const controls = await page.locator('#loading .introActions').boundingBox()
+    assert.ok(controls.x >= 0 && controls.x + controls.width <= 320)
+    assert.ok(controls.y >= 0 && controls.y + controls.height <= 568)
+    await page.setViewportSize({ width: 375, height: 680 })
+  }
   if (phone) {
     const start = page.locator('#introStart')
     assert.ok(await start.isVisible())
@@ -102,6 +124,7 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
     })
     assert.equal(hit.id, 'introStart')
     await page.touchscreen.tap(hit.x, hit.y)
+    await ready()
     await page.waitForSelector('#introCard', { state: 'hidden' })
     assert.ok(await page.isVisible('#stick'))
     if (phone === 375) {
@@ -127,10 +150,21 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
         assert.equal(await page.textContent('#modeLabel'), 'Find your way')
       }
     }
+  } else if (pick) {
+    await page.click('#introPick')
+    await ready()
+    assert.ok(await page.isVisible('#welcome'))
+    assert.ok(await page.isHidden('#introCard'))
+    await page.keyboard.press('Escape')
   } else if (play) {
     await page.keyboard.press('Tab')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'introStart')
+    await page.keyboard.press('Tab')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'introGuided')
+    await page.keyboard.press('Enter')
+    await ready()
+    await page.keyboard.press('Tab')
     assert.equal(await page.evaluate(() => document.activeElement.id), 'map')
-    await page.click('#introGuided')
     assert.equal(await page.textContent('#modeLabel'), 'Guided')
     assert.equal(await page.textContent('#play span'), 'Pause')
     await page.click('#play')
@@ -171,6 +205,10 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
     })
     assert.deepEqual(dimensions, [1200, 630])
   }
+  if (play) {
+    assert.equal(moduleRequests, retryScript ? 2 : 1)
+    assert.ok(assets.some(name => name.endsWith('.bin')))
+  }
   if (js) {
     const commands = await page.evaluate(() => (window.dataLayer || []).map(args => [...args]))
     assert.deepEqual(commands.map(c => c[0]), tracked ? ['js', 'config'] : [])
@@ -188,6 +226,7 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
 
 try {
   await visit(home, true, { play: true })
+  await visit('http://localhost:4173/', false, { play: true, pick: true })
   await visit('http://localhost:4173/', false, { missing: true })
   await visit('http://localhost:4173/', false, { play: true, phone: 375, failScript: true })
   await visit('http://localhost:4173/', false, { play: true, phone: 390, noGL: true })
@@ -197,6 +236,7 @@ try {
   await visit('http://localhost:4173/', false)
   await visit('https://games.jasonwillems.com/', false)
   await visit(new URL('/different-project/', home).href, false)
+  console.log('PASS light entrance, direct walk links, guided tour and route picker')
   console.log('PASS entry script recovery, keyboard dialogs, touch menus and landscape scrolling')
   console.log('PASS touch Start at 375 and 390 px, WebGL fallback and retry, hosted and offline licences')
   console.log('PASS hosted GA4, blocked analytics, preview, no-JS fallback and offline isolation')

@@ -112,7 +112,7 @@ function makeRoomIR(ctx, seconds = 1.75) {
   return ir
 }
 
-export function createSound() {
+export function createSound(initialContext) {
   let ctx = null
   let master, reverbSend, reverbWet
   let pinkBuf, whiteBuf
@@ -157,7 +157,7 @@ export function createSound() {
     if (!AC) return false
     if (ctx) return true
     try {
-      ctx = new AC()
+      ctx = initialContext ?? new AC()
     } catch {
       return false
     }

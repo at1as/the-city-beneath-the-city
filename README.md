@@ -69,6 +69,8 @@ One world unit equals one metre. The façades, signs, level changes and crowds d
 
 ## Hosted site and analytics
 
+The hosted opening shows a still from Centre Eaton. Choosing **Start**, **Guided tour** or **Modes & routes** loads the 3D scene and continues with that choice. Links with `?walk=` load the requested route immediately. The standalone file and development server keep the live 3D introduction.
+
 The public build uses the same Google Analytics 4 stream as *Everything Must Go*. It configures one automatic page view per document load on the configured HTTPS path under `jasonwillems.com` or its subdomains. The reported page URL is the canonical game URL. Route offsets, mode switches, checkpoints and saved results have no custom tracking events. The game runs when the tag is blocked.
 
 For a manual deployment, set `PAGES_URL` to the actual public directory. To reproduce the browser checks with the example address, run these commands after `npm ci`.
