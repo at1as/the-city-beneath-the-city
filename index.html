@@ -121,7 +121,10 @@
     </section>
     <section id="arrival" hidden aria-live="polite" aria-label="Destination reached">
       <div class="arrivalCard">
-        <span class="tag"><i></i><b id="arrivalRank">Reached</b></span>
+        <div class="welcomeHead">
+          <span class="tag"><i></i><b id="arrivalRank">Reached</b></span>
+          <button id="arrivalClose" class="iconX" aria-label="Close">×</button>
+        </div>
         <h2 id="arrivalTitle">Gare Centrale</h2>
         <p id="arrivalRoute"></p>
         <div class="arrivalStats">
@@ -129,10 +132,18 @@
           <div><small id="stat2Label">Walked</small><strong id="statDist">0 m</strong></div>
           <div><small id="stat3Label">Hints</small><strong id="statHints">0</strong></div>
         </div>
+        <div class="sectionLabel">Try another route</div>
         <div class="arrivalActions">
           <button id="nextChallenge" class="primaryBtn">Next route</button>
           <button id="randomArrival" class="pill">Random X → Y</button>
-          <button id="keepExploring" class="pill">Keep walking</button>
+          <button id="pickAnother" class="pill">Choose a route…</button>
+        </div>
+        <div class="exploreRow">
+          <label for="exploreFrom" class="sectionLabel">Or explore starting from</label>
+          <div class="exploreControls">
+            <select id="exploreFrom" aria-label="Starting location"></select>
+            <button id="exploreGo" class="pill">Explore</button>
+          </div>
         </div>
       </div>
     </section>

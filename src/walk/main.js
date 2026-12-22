@@ -6,6 +6,7 @@ import { createSound } from './sound.js'
 import {
   MODES,
   CHALLENGES,
+  LANDMARKS,
   randomChallenge,
   parSeconds,
   formatClock,
@@ -78,7 +79,8 @@ let mode = 'explore',
   runFromName = 'Centre Eaton',
   runDone = false,
   toastDismissed = false,
-  mapRouteReveal = false
+  mapRouteReveal = false,
+  suppressArrival = false
 const isManualMode = () => mode !== 'guided'
 const modeMeta = (id = mode) => MODES.find((m) => m.id === id) ?? MODES[0]
 let joyX = 0,
@@ -374,7 +376,7 @@ function openHintCard() {
   refresh()
 }
 function showArrival() {
-  if (runDone) return
+  if (runDone || suppressArrival) return
   runDone = true
   playing = false
   sound.chime()
@@ -387,7 +389,7 @@ function showArrival() {
   $('#arrivalTitle').textContent = goal.name
   $('#arrivalRoute').textContent =
     runFromName + ' → ' + goal.name + ' · ' + distance(runOptimalDist) + ' optimal'
-  $('#stat1Label').textContent = mode === 'timed' ? 'Time' : 'Time'
+  $('#stat1Label').textContent = 'Time'
   $('#statTime').textContent = formatClock(runTime)
   $('#stat2Label').textContent = 'Walked'
   $('#statDist').textContent = distance(Math.max(runWalked, runOptimalDist))
@@ -401,6 +403,19 @@ function showArrival() {
     $('#stat3Label').textContent = 'Hints'
     $('#statHints').textContent = String(hintsUsed)
   }
+  // Populate starting-location selector for exploring from here or any landmark.
+  const sel = $('#exploreFrom')
+  sel.replaceChildren()
+  const stay = document.createElement('option')
+  stay.value = 'here'
+  stay.textContent = 'Stay here (' + goal.name + ')'
+  sel.append(stay)
+  LANDMARKS.forEach((lm, idx) => {
+    const opt = document.createElement('option')
+    opt.value = String(idx)
+    opt.textContent = lm.name
+    sel.append(opt)
+  })
   $('#hintCard').hidden = true
   $('#hintToast').hidden = true
   $('#bumpToast').hidden = true
@@ -409,6 +424,7 @@ function showArrival() {
 }
 function toggle() {
   dismissWelcome()
+  $('#arrival').hidden = true
   closeMenus()
   if (dirty) route()
   if (isManualMode() && !playing) setMode('guided')
@@ -823,7 +839,27 @@ $('#hintMapBtn').onclick = () => {
 $('#hintGuideBtn').onclick = () => setMode('guided')
 $('#nextChallenge').onclick = () => startChallenge(activeChallengeIdx + 1, isManualMode() ? mode : 'explore')
 $('#randomArrival').onclick = () => startRandom(isManualMode() ? mode : 'explore')
-$('#keepExploring').onclick = () => ($('#arrival').hidden = true)
+$('#pickAnother').onclick = () => {
+  $('#arrival').hidden = true
+  syncModeGrid()
+  $('#welcome').hidden = false
+}
+$('#arrivalClose').onclick = () => ($('#arrival').hidden = true)
+$('#exploreGo').onclick = () => {
+  const val = $('#exploreFrom').value
+  $('#arrival').hidden = true
+  if (val === 'here') return
+  const lm = LANDMARKS[Number(val)]
+  if (!lm) return
+  jump(lm.node, lm.detail)
+  if (goal.to === lm.node) {
+    goal = lm.node === start ? goals[0] : goals[2]
+    route()
+    ;[yaw, pitch] = lookAhead()
+    resetRun(lm.name)
+  }
+  setMode('explore')
+}
 $('#map').onclick = () => openMap(false)
 $('#close').onclick = () => dialog.close()
 dialog.onclick = (e) => {
@@ -915,8 +951,10 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault()
     if (!e.repeat) toggle()
   }
-  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key))
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
     dismissWelcome()
+    $('#arrival').hidden = true
+  }
   keys.add(key)
 })
 document.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
@@ -995,6 +1033,7 @@ export async function boot() {
   const params = new URLSearchParams(location.search)
   const entry = params.get('walk') ?? document.documentElement.dataset.walk
   if (entry) {
+    suppressArrival = entry === 'palais'
     mode = 'guided'
     if (entry === 'palais') jump(palais, 'armes')
     else if (
@@ -1063,6 +1102,8 @@ export async function boot() {
         const inc = Math.min(trip.length - s, dt * 1.4 * speed)
         s += inc
         steps += inc
+        runWalked += inc
+        runTime += dt
         Object.assign(pos, trip.sample(s))
         if (!drag && !turn) {
           const [heading, elevation] = lookAhead(),
@@ -1074,7 +1115,8 @@ export async function boot() {
         moving = true
         if (s >= trip.length - 0.00001) {
           playing = false
-          refresh()
+          if (runWalked > 25) showArrival()
+          else refresh()
         }
       }
       if (now >= refreshTime || (dirty && !moving)) {
@@ -1095,23 +1137,27 @@ export async function boot() {
         if (bumpToastLeft === 0) $('#bumpToast').hidden = true
       }
       const activePlay = $('#welcome').hidden && $('#arrival').hidden
-      if (isManualMode() && activePlay && !runDone) {
-        runTime += dt
-        const rem = Math.max(0, trip.length - s)
-        if (rem < runBestDist - 3) {
-          runBestDist = rem
-          runStuckTime = 0
-          toastDismissed = false
-          $('#hintToast').hidden = true
-        } else if (moving) {
-          runStuckTime += dt
+      if (activePlay && !runDone) {
+        if (isManualMode()) {
+          runTime += dt
+          const rem = Math.max(0, trip.length - s)
+          if (rem < runBestDist - 3) {
+            runBestDist = rem
+            runStuckTime = 0
+            toastDismissed = false
+            $('#hintToast').hidden = true
+          } else if (moving) {
+            runStuckTime += dt
+          }
+          const offTrack = rem > runBestDist + 22
+          if (!toastDismissed && $('#hintCard').hidden && (offTrack || runStuckTime > 22)) {
+            $('#hintToastMsg').textContent = offTrack ? 'Going the wrong way?' : 'Need a hint?'
+            $('#hintToast').hidden = false
+          }
+          if (rem < 7.5 && runWalked > 25) showArrival()
+        } else if (!playing && Math.max(0, trip.length - s) < 7.5 && runWalked > 25) {
+          showArrival()
         }
-        const offTrack = rem > runBestDist + 22
-        if (!toastDismissed && $('#hintCard').hidden && (offTrack || runStuckTime > 22)) {
-          $('#hintToastMsg').textContent = offTrack ? 'Going the wrong way?' : 'Need a hint?'
-          $('#hintToast').hidden = false
-        }
-        if (rem < 7.5 && runWalked > 25) showArrival()
       }
       const showGuide = (mode === 'guided' || hintPulseLeft > 0) && activePlay && trip.length - s > 2
       const compass = $('#compass')

@@ -1075,6 +1075,41 @@ dialog:not(.detail) #grid #waypoints.detailOnly {
   background: radial-gradient(circle at 50% 42%, #0a141748, #081013a8);
   z-index: 6;
 }
+#arrival {
+  align-items: end;
+  padding-bottom: clamp(22px, 6vh, 58px);
+  background: linear-gradient(180deg, transparent 22%, #060d109c);
+  pointer-events: none;
+}
+#arrival .arrivalCard {
+  pointer-events: auto;
+}
+.exploreRow {
+  margin-top: 15px;
+  padding-top: 13px;
+  border-top: 1px solid #ffffff1c;
+}
+.exploreControls {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+#exploreFrom {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1px solid #ffffff29;
+  background: #0f191b;
+  color: #fcf9ed;
+  font: 500 13px/1.2 'DM Sans', sans-serif;
+  cursor: pointer;
+}
+#exploreGo {
+  height: 36px;
+  padding: 0 15px;
+}
 .welcomeCard,
 .arrivalCard {
   width: min(540px, 100%);

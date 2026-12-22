@@ -88,7 +88,7 @@ export const CHALLENGES = [
   },
 ]
 
-const LANDMARKS = [
+export const LANDMARKS = [
   { node: start, name: 'Centre Eaton', goalIndex: 2, detail: 'eaton' },
   { node: gallery, name: 'Place Ville Marie', goalIndex: 3, detail: 'rail' },
   { node: gare, name: 'Gare Centrale', goalIndex: 4, detail: 'bona' },
