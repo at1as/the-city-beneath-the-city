@@ -31,7 +31,10 @@
         if (!$('#launchHelp')?.hidden) return
         const loading = $('#loading')
         for (const el of document.body.children) {
-          if (el !== loading) el.inert = true
+          if (el !== loading) {
+            el.inert = true
+            el.style.display = 'none'
+          }
         }
         $('#loading span').hidden = true
         $('.loadKeys').remove()
@@ -85,7 +88,12 @@
     <canvas id="view" tabindex="-1" aria-label="Walk through Montréal’s underground city"></canvas>
     <div id="loading">
       <small>MONTRÉAL · 1:1 UNDERGROUND CITY</small>
-      <strong>The City Beneath the City</strong>
+      <h1>The City Beneath the City</h1>
+      <p class="walkSummary">
+        Can you find Gare Centrale from Centre Eaton using only the signs? Explore Montréal’s
+        underground city (RÉSO) at 1:1 scale. Follow the corridors through Place Ville Marie,
+        then keep walking to Complexe Desjardins or Chinatown.
+      </p>
       <span>Building the walk…</span>
       <div class="loadKeys">
         <span class="touchTip">Use the joystick to walk. Drag the scene to look around.</span>
@@ -98,6 +106,8 @@
         <h2 id="launchTitle" tabindex="-1"></h2>
         <p id="launchAdvice"></p>
         <button id="retry" class="primaryBtn">Try again</button>
+        <a href="https://github.com/at1as/the-city-beneath-the-city#pick-a-walk">See the routes and screenshots</a>
+        <a href="https://www.jasonwillems.com/sites/#games">More games by Jason Willems</a>
         <a id="openGame" hidden target="_blank" rel="noopener">Open in a new tab ↗</a>
       </section>
     </div>

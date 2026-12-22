@@ -49,7 +49,28 @@ if (address) {
   if (!html.includes('</head>') || html.includes('rel="canonical"')) {
     throw new Error('Expected a fresh Vite build with a single head and no canonical link')
   }
-  await writeFile('dist/index.html', html.replace('</head>', () => tags.join('\n    ') + '\n  </head>'))
+  // The standalone file is already packed. Gate only the hosted module so
+  // unsupported browsers can read the walk without fetching the 3D bundle.
+  const entry = /<script type="module"[^>]* src="([^"]+)"><\/script>/
+  if (!entry.test(html)) throw new Error('Missing game module')
+  const hosted = html.replace(entry, (_, src) => `<script type="module">
+      // Three.js reuses this canvas context. Match the options in engine.js.
+      const canvas = document.getElementById('view')
+      let context
+      try {
+        context = canvas.getContext('webgl2', { antialias: true, powerPreference: 'high-performance' })
+      } catch { /* Some browsers disable graphics entirely. */ }
+      if (context) {
+        const game = document.createElement('script')
+        game.type = 'module'
+        game.src = ${JSON.stringify(src)}
+        document.head.append(game)
+      } else {
+        window.showLaunchHelp('Playing requires WebGL 2',
+          'To walk in 3D, enable graphics acceleration or try another browser. You can still explore the routes below.')
+      }
+    </script>`)
+  await writeFile('dist/index.html', hosted.replace('</head>', () => tags.join('\n    ') + '\n  </head>'))
   await writeFile('dist/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>${url}</loc></url>

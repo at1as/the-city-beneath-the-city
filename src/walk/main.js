@@ -127,7 +127,7 @@ function refresh() {
   const stop = trip.marks.find((m) => m.s > s + 1)
   const outside = edge.kind === 'outside' || edge.kind === 'street'
   const nearFork = Math.hypot(pos.x - fork.x, pos.z - fork.z) < 12
-  $('h1').textContent = section.name
+  $('#here h1').textContent = section.name
   $('#next').textContent =
     remaining < 0.05 && goal.to === atrium
       ? 'Atrium · Tour Ouest and Tour Est'

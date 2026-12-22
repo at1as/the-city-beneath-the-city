@@ -66,6 +66,7 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
   if (retryScript) {
     await page.waitForSelector('#launchHelp')
     assert.match(await page.textContent('#launchAdvice'), /download/)
+    assert.ok(await page.isVisible('.walkSummary'))
     await Promise.all([page.waitForEvent('load'), page.tap('#retry')])
     assert.equal(page.url(), url)
   }
@@ -78,7 +79,10 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
     await page.waitForSelector('#launchHelp')
     assert.match(await page.textContent('#launchTitle'), /WebGL 2/)
     assert.equal(await page.isVisible('#openGame'), false)
-    assert.equal(assets.some(name => /\.(bin|webp)$/.test(name)), false)
+    assert.equal(assets.some(name => /\.(js|bin|webp)$/.test(name)), false)
+    assert.deepEqual(await page.locator('h1:visible').allTextContents(), ['The City Beneath the City'])
+    assert.match(await page.innerText('.walkSummary'), /Gare Centrale/)
+    assert.ok(await page.isVisible('#launchHelp a[href*="github.com"]'))
     await page.keyboard.press('m')
     assert.equal(await page.isVisible('#mapDialog'), false)
     await Promise.all([page.waitForEvent('load'), page.tap('#retry')])
