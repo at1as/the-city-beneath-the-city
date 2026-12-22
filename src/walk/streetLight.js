@@ -66,7 +66,8 @@ export function streetLight(scene, block, leaves) {
          if(worldP.z>486.9 && worldP.z<507.95)light*=.45+.55*smoothstep(724.04,727.34,worldP.x);
          float joint=abs(abs(uv.y)-2.52);
          if(uv.x>.0&&uv.x<74.&&joint<.16)light*=.77;
-         float dust=fract(52.982*fract(dot(floor(worldP.xz*78.),vec2(.07912,.00583715))));
+         float dustRaw=fract(52.982*fract(dot(floor(worldP.xz*78.),vec2(.07912,.00583715))));
+         float dust=mix(.5,dustRaw,1.-smoothstep(.002,.013,max(fwidth(worldP.x),fwidth(worldP.z))));
          vec3 finish=texture2D(surfaceMap,uv*.467).rgb;
          float worn=texture2D(wearMap,uv*.467).g;
          light*=clamp(.926+.068*dust+1.58*(finish.g-.423)+.51*(finish.r-.443)+.23*(worn-.52),.48,1.73);

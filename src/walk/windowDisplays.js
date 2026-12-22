@@ -34,31 +34,24 @@ export function windowDisplays({ add, C, R, art }) {
   }
   function form(l, x, y, z, i) {
     const coat = finish[(i + 2) % 7]
+    const trim = finish[(i + 5) % 7]
     const [a, , b] = l.pos(1, 0, 0),
       [u, , v] = l.pos(0, 0, 0)
-    const angle = Math.atan2(v - b, a - u) - 0.22
-    C(...l.pos(x, y + 0.022, z), 0.181, 0.044, silver)
-    C(...l.pos(x, y + 0.471, z), 0.019, 0.87, silver)
-    C(...l.pos(x, y + 0.739, z), 0.213, 0.408, coat, 0.148, 12)
-    add(
-      new RoundedBoxGeometry(0.399, 0.366, 0.233, 2, 0.1),
-      ...l.pos(x, y + 1.077, z),
-      0,
-      angle,
-      0,
-      coat,
-    )
-    for (let s of [-1, 1]) {
-      R(l.pos(x + 0.181 * s, y + 1.184, z), l.pos(x + 0.247 * s, y + 0.692, z + 0.048), 0.059, coat)
-      R(
-        l.pos(x + 0.138 * s, y + 1.235, z + 0.067),
-        l.pos(x, y + 1.004, z + 0.127),
-        0.033,
-        finish[(i + 5) % 7],
-      )
-    }
-    C(...l.pos(x, y + 1.281, z), 0.067, 0.119, pale, 0.055)
-    C(...l.pos(x, y + 1.346, z), 0.069, 0.02, brass)
+    const turn = i % 2 ? -0.22 : 0.18
+    const angle = Math.atan2(v - b, a - u) + turn
+    const cs = Math.cos(turn),
+      sn = Math.sin(turn)
+    const pt = (dx, dy, dz) => l.pos(x + dx * cs + dz * sn, y + dy, z - dx * sn + dz * cs)
+    // Tailored boutique dressmaker torso form — all parts share the same yaw frame.
+    C(...l.pos(x, y + 0.02, z), 0.175, 0.036, dark, 0.165, 20)
+    C(...l.pos(x, y + 0.38, z), 0.017, 0.72, brass, 0.017, 12)
+    add(new RoundedBoxGeometry(0.28, 0.28, 0.19, 2, 0.075), ...pt(0, 0.72, 0), 0, angle, 0, coat)
+    add(new RoundedBoxGeometry(0.36, 0.34, 0.215, 2, 0.095), ...pt(0, 1.01, 0.008), 0, angle, 0, coat)
+    // Soft collar & center placket rotated in exact lockstep with the torso.
+    add(new RoundedBoxGeometry(0.055, 0.34, 0.035, 1, 0.012), ...pt(0, 0.99, 0.105), 0, angle, 0, trim)
+    add(new RoundedBoxGeometry(0.19, 0.068, 0.17, 2, 0.025), ...pt(0, 1.195, 0.012), 0, angle, 0, trim)
+    C(...pt(0, 1.255, 0.004), 0.058, 0.095, pale, 0.052, 16)
+    C(...pt(0, 1.318, 0.004), 0.062, 0.024, brass, 0.044, 16)
   }
   return function fit(l, w, d, type, seed, name) {
     if (w < 3.42 || (type > 3 && type !== 7) || name === 'TD') return

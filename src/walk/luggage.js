@@ -151,11 +151,11 @@ export function carry(mesh, model, seed, kind) {
       item.position.copy(pivot.applyMatrix4(pose[1]))
     } else {
       pivot.copy(model.bones[8])
-      pivot.y -= 0.123 * stature
-      pivot.z += 0.01
-      pivot.x += 0.021
+      pivot.y -= 0.102 * stature
+      pivot.z += 0.012 * stature
+      pivot.x -= 0.018 * stature
       item.position.copy(pivot.applyMatrix4(pose[8]))
-      item.rotation.set(-0.054 * wave, 0.038 * wave, 0.092)
+      item.rotation.set(-0.054 * wave, 0.038 * wave, 0.038)
     }
   }
 }

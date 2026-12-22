@@ -1,33 +1,64 @@
 import * as T from 'three'
 import { inflateSync } from 'three/addons/libs/fflate.module.js'
-import packed from './commuters.bin?url&inline'
-import atlas from './crowd.webp?inline'
+import packed from './commuters.bin?url'
+import atlas from './crowd.webp'
+
+export const crowdInlined = packed.startsWith('data:')
+
+async function inflateBytes(raw) {
+  if (typeof DecompressionStream === 'function') {
+    try {
+      const ds = new DecompressionStream('deflate-raw')
+      const out = await new Response(new Blob([raw]).stream().pipeThrough(ds)).arrayBuffer()
+      return new Uint8Array(out)
+    } catch {
+      // Fallback to synchronous JS inflate when stream API is unavailable.
+    }
+  }
+  return inflateSync(raw)
+}
 
 // All meshes share one clothing/skin atlas. A person changes index buffers
 // with distance, retaining UV seams, joint weights and facial detail up close.
-export async function loadCrowd() {
-  const map = await new T.TextureLoader().loadAsync(atlas)
-  map.flipY = false
-  map.colorSpace = T.SRGBColorSpace
-  map.anisotropy = 4
-  let raw
-  if (packed.startsWith('data:')) {
-    const b64 = packed.slice(packed.indexOf(',') + 1)
-    if (Uint8Array.fromBase64) raw = Uint8Array.fromBase64(b64)
-    else {
-      const data = atob(b64)
-      raw = new Uint8Array(data.length)
-      for (let i = 0; i < data.length; i++) raw[i] = data.charCodeAt(i)
-    }
-  } else raw = new Uint8Array(await (await fetch(packed)).arrayBuffer())
-  return unpack(inflateSync(raw), map)
+export async function loadCrowd(progressive = false) {
+  const [map, raw] = await Promise.all([
+    new T.TextureLoader().loadAsync(atlas).then((tex) => {
+      tex.flipY = false
+      tex.colorSpace = T.SRGBColorSpace
+      tex.anisotropy = 4
+      return tex
+    }),
+    (async () => {
+      if (packed.startsWith('data:')) {
+        const b64 = packed.slice(packed.indexOf(',') + 1)
+        if (Uint8Array.fromBase64) return Uint8Array.fromBase64(b64)
+        const data = atob(b64)
+        const out = new Uint8Array(data.length)
+        for (let i = 0; i < data.length; i++) out[i] = data.charCodeAt(i)
+        return out
+      }
+      return new Uint8Array(await (await fetch(packed)).arrayBuffer())
+    })(),
+  ])
+  const bytes = progressive ? await inflateBytes(raw) : inflateSync(raw)
+  return unpack(bytes, map, progressive ? 6 : 0)
 }
-function unpack(bytes, map) {
+async function unpack(bytes, map, yieldEvery = 0) {
   const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
   let o = 4 + data.getUint32(0, true)
   const models = JSON.parse(new TextDecoder().decode(bytes.subarray(4, o)))
-  for (const model of models) {
+  // Fast spatial grid to inset body skin tucked beneath clothing and lock its
+  // bone weights to the covering garment so shoulder/thigh bends never poke through.
+  const cell = 0.032,
+    nxG = 56,
+    nyG = 68,
+    nzG = 36
+  const gridHead = new Int32Array(nxG * nyG * nzG)
+  let gridNext = new Int32Array(30000)
+  for (let mi = 0; mi < models.length; mi++) {
+    const model = models[mi]
     const n = model.n
+    if (n > gridNext.length) gridNext = new Int32Array(n)
     const g = new T.BufferGeometry()
     const xyz = new Float32Array(n * 3),
       uv = new Uint16Array(n * 2),
@@ -47,6 +78,71 @@ function unpack(bytes, map) {
         material[2 * i + j] = bytes[o + 13 + j]
         influence[2 * i + j] = bytes[o + 18 + j]
         expression[2 * i + j] = data.getInt8(o + 20 + j)
+      }
+    }
+    gridHead.fill(-1)
+    for (let i = 0; i < n; i++) {
+      const layer = material[2 * i + 1]
+      if (layer !== 1 && layer !== 2) continue
+      const gx = Math.max(0, Math.min(nxG - 1, Math.floor((xyz[3 * i] + 0.9) / cell)))
+      const gy = Math.max(0, Math.min(nyG - 1, Math.floor((xyz[3 * i + 1] + 0.05) / cell)))
+      const gz = Math.max(0, Math.min(nzG - 1, Math.floor((xyz[3 * i + 2] + 0.55) / cell)))
+      const h = (gy * nzG + gz) * nxG + gx
+      gridNext[i] = gridHead[h]
+      gridHead[h] = i
+    }
+    for (let i = 0; i < n; i++) {
+      if (material[2 * i + 1] !== 0) continue
+      const sx = xyz[3 * i],
+        sy = xyz[3 * i + 1],
+        sz = xyz[3 * i + 2]
+      const snx = normal[3 * i] / 127,
+        sny = normal[3 * i + 1] / 127,
+        snz = normal[3 * i + 2] / 127
+      const gx = Math.max(0, Math.min(nxG - 1, Math.floor((sx + 0.9) / cell)))
+      const gy = Math.max(0, Math.min(nyG - 1, Math.floor((sy + 0.05) / cell)))
+      const gz = Math.max(0, Math.min(nzG - 1, Math.floor((sz + 0.55) / cell)))
+      const bi = ids[3 * i]
+      let best = -1,
+        bestD2 = 0.032 * 0.032,
+        bestProj = 0
+      for (let dy = Math.max(0, gy - 1); dy <= Math.min(nyG - 1, gy + 1); dy++)
+        for (let dz = Math.max(0, gz - 1); dz <= Math.min(nzG - 1, gz + 1); dz++)
+          for (let dx = Math.max(0, gx - 1); dx <= Math.min(nxG - 1, gx + 1); dx++) {
+            for (let c = gridHead[(dy * nzG + dz) * nxG + dx]; c !== -1; c = gridNext[c]) {
+              const bc = ids[3 * c]
+              // Never match across different limbs (e.g. hanging hands near trouser thighs).
+              const sameLimb =
+                bi === bc ||
+                ((bi === 6 || bi === 12) && bc === 1) ||
+                (bi === 1 && (bc === 6 || bc === 12)) ||
+                ((bi === 3 || bi === 9) && bc === 0)
+              if (!sameLimb) continue
+              const vx = xyz[3 * c] - sx,
+                vy = xyz[3 * c + 1] - sy,
+                vz = xyz[3 * c + 2] - sz
+              const d2 = vx * vx + vy * vy + vz * vz
+              if (d2 >= bestD2) continue
+              const cdot = (normal[3 * c] * snx + normal[3 * c + 1] * sny + normal[3 * c + 2] * snz) / 127
+              if (cdot < 0.2) continue
+              const proj = vx * snx + vy * sny + vz * snz
+              if (d2 < 0.022 * 0.022 || proj > 0.42 * Math.sqrt(d2)) {
+                bestD2 = d2
+                best = c
+                bestProj = proj
+              }
+            }
+          }
+      if (best !== -1) {
+        const push = 0.012 + Math.max(0, -bestProj)
+        xyz[3 * i] -= snx * push
+        xyz[3 * i + 1] -= sny * push
+        xyz[3 * i + 2] -= snz * push
+        ids[3 * i] = ids[3 * best]
+        ids[3 * i + 1] = ids[3 * best + 1]
+        ids[3 * i + 2] = ids[3 * best + 2]
+        influence[2 * i] = influence[2 * best]
+        influence[2 * i + 1] = influence[2 * best + 1]
       }
     }
     function field(key, arr, size, norm = false) {
@@ -74,6 +170,7 @@ function unpack(bytes, map) {
     })
     model.bones = model.bones.map((p) => new T.Vector3(...p))
     model.map = map
+    if (yieldEvery && (mi + 1) % yieldEvery === 0) await new Promise((r) => setTimeout(r, 0))
   }
   if (o !== bytes.length) throw Error('Incomplete commuter geometry')
   return models
@@ -117,13 +214,14 @@ const vertexShader = `
       p.z-=.006*expression.x;
     }
     if(surface.y==0.&&(joints.x==8.||joints.x==14.)){
-      // Curl the distal fingers around a handle. Open the hand on the
-      // accented beat of a gesture. The heel of the palm stays on the rig.
+      // Curl and softly gather the distal fingers into a natural relaxed hand or firm grip.
       bool left=joints.x==8.;
       vec3 offset=p-(left?leftWrist:rightWrist);
-      float curl=(left?detail.z:detail.w)*smoothstep(.083,.174,-offset.y);
-      p.x-=(left?1.:-1.)*.035*curl;
-      p.y+=.020*curl;
+      float dist=smoothstep(.072,.168,-offset.y);
+      float curl=(left?detail.z:detail.w)*dist;
+      p.x-=(left?1.:-1.)*.042*curl;
+      p.y+=.024*curl;
+      p.z+=.014*curl-offset.z*.16*dist;
     }
     if(surface.y==7.)p.y+=.0018*expression.z+.0015*expression.y;
     if(surface.y==1.)p.z+=.002*expression.w*smoothstep(1.,1.24,p.y);

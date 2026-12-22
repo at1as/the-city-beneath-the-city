@@ -90,13 +90,11 @@ export function traits(plan, model) {
   const warm = [0, 2].includes(model.look)
   const glasses =
     model.cut !== 5 && r(9) < (senior ? 0.58 : adult ? 0.36 : 0.21) ? 1 + Math.floor(r(20) * 3) : 0
-  const knitCap = !plan.outdoors && !formal && model.cut < 4 && model.cut !== 2 && r(8) < 0.32
-  const headphones = !knitCap && model.cut !== 4 && model.cut !== 5 && model.cut !== 6 && r(12) < 0.15
-  const scarf =
-    !plan.outdoors &&
-    model.cut !== 8 &&
-    (warm || formal || model.look === 1) &&
-    r(17) < (warm ? 0.37 : 0.15)
+  // Keep wardrobe seasonally consistent with the leafy July streetscape outside
+  // Saint-Urbain, and keep over-ear headphones scarce and clear of long hairstyles.
+  const knitCap = false
+  const headphones = model.cut < 4 && r(12) < 0.045
+  const scarf = !plan.outdoors && model.cut !== 8 && (warm || formal) && r(17) < 0.04
   const item =
     action === 'phone'
       ? 'phone'

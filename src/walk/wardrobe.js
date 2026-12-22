@@ -70,18 +70,17 @@ function build(kind, style) {
       frame,
     )
   } else if (kind === 'phones') {
-    const c = style ? 0xc7c1b5 : 0x242332
+    const c = style ? 0x52504e : 0x242332
     const line = []
     for (let i = 0; i <= 20; i++) {
       const a = (Math.PI * i) / 20
-      line.push([0.105 * Math.cos(a), 0.141 * Math.sin(a), -0.06])
+      line.push([0.095 * Math.cos(a), 0.126 * Math.sin(a), -0.062])
     }
-    curve(line, 0.008, c, false, 28)
+    curve(line, 0.006, c, false, 28)
     for (const s of [-1, 1]) {
-      oval(s * 0.084, -0.017, -0.063, 0.017, 0.052, 0.041, dark)
-      oval(s * 0.101, -0.017, -0.063, 0.016, 0.049, 0.037, c)
-      oval(s * 0.115, -0.017, -0.063, 0.003, 0.028, 0.021, style ? metal : edge)
-      oval(s * 0.118, -0.017, -0.063, 0.001, 0.024, 0.017, c)
+      oval(s * 0.081, -0.017, -0.063, 0.014, 0.044, 0.035, dark)
+      oval(s * 0.094, -0.017, -0.063, 0.012, 0.041, 0.031, c)
+      oval(s * 0.105, -0.017, -0.063, 0.0025, 0.023, 0.017, style ? metal : edge)
     }
   } else if (kind === 'knit') {
     const c = [0x29354b, 0x954331, 0x434940, 0x7a6759][style]

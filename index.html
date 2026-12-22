@@ -30,6 +30,13 @@
           <span class="mapKey"><kbd>M</kbd> Map</span>
           <svg id="expand" viewBox="0 0 24 24"><path d="M8 16l-5 5m0-6v6h6m7-13 5-5m-6 0h6v6" /></svg>
         </button>
+        <button id="sound" title="Mute sound (U)" aria-label="Toggle sound" aria-pressed="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M11 5 6 9H2v6h4l5 4V5z" />
+            <path class="waves" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+            <path class="off" d="m16 9 6 6m0-6-6 6" />
+          </svg>
+        </button>
         <button id="hide" title="Hide controls (H)" aria-label="Hide controls">
           <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" /></svg>
         </button>
@@ -70,14 +77,14 @@
           <option value="guy">Place-d’Armes → Guy-Favreau</option>
           <option value="des">Guy-Favreau → Desjardins</option>
           <option value="street">Guy-Favreau → Chinatown</option></select
-        ><button id="areaSwitch">All routes</button><button id="close" aria-label="Close map">×</button>
+        ><button id="areaSwitch">All routes · 2.3 km</button><button id="close" aria-label="Close map">×</button>
       </div>
       <div id="grid">
         <div>
           <div class="detailOnly">
             <div id="detailMap"></div>
             <div class="keys">
-              <span id="detailStatus">Your position</span><span id="metres">Walk · 231 m</span
+              <span id="detailStatus">Your position</span><span id="metres">Leg · 231 m</span
               ><span>Stairs</span>
             </div>
             <div class="evidence" id="alignment"></div>

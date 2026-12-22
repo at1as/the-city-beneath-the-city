@@ -2,9 +2,22 @@ import { readFile, writeFile } from 'node:fs/promises'
 
 const load = (f) => readFile('dist/' + f, 'utf8')
 let html = await load('index.html')
+const mimes = {
+  bin: 'application/octet-stream',
+  webp: 'image/webp',
+  png: 'image/png',
+  svg: 'image/svg+xml',
+}
 const resource = async (name, mime) =>
   'data:' + mime + ';base64,' + (await readFile('dist/' + name)).toString('base64')
-const js = await load(html.match(/src="\.\/(assets\/[^"]+\.js)"/)[1])
+let js = await load(html.match(/src="\.\/(assets\/[^"]+\.js)"/)[1])
+for (const [expr, name] of js.matchAll(
+  /new URL\("([^"]+\.(?:bin|webp|png|svg))",import\.meta\.url\)\.href/g,
+)) {
+  const ext = name.split('.').pop()
+  const dataUri = await resource('assets/' + name, mimes[ext] ?? 'application/octet-stream')
+  js = js.replace(expr, () => JSON.stringify(dataUri))
+}
 let css = await load(html.match(/href="\.\/(assets\/[^"]+\.css)"/)[1])
 for (const [url, name] of css.matchAll(/url\(\.\/([^)]*?\.woff2?)\)/g)) {
   css = css.replace(

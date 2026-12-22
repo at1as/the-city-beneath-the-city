@@ -344,22 +344,53 @@ export function stationLeg({
         p(0, 1.176, 0.021, w - 0.61, 0.603, opening.glass, 'white', 2)
       }
     } else if (id === 3) {
+      const bouquet = (variant) =>
+        art('halles-bouquet-' + variant, 256, 256, (g) => {
+          let s = 9103 + variant * 131
+          const r = () => (s = (Math.imul(1664525, s) + 1013904223) >>> 0) / 4294967296
+          const blooms = [
+            ['#e68a86', '#cf536a', '#f7dce0'],
+            ['#f3d589', '#e5a349', '#fff4d2'],
+            ['#d490b8', '#9e477c', '#f3dff0'],
+            ['#f2ede2', '#d7e3c1', '#ebd09a'],
+          ][variant % 4]
+          const leaves = ['#3b5732', '#557540', '#6d8b4d', '#2f4729']
+          for (let i = 0; i < 24; i++) {
+            const x = 128 + (r() - 0.5) * 140,
+              y = 95 + (r() - 0.5) * 110
+            g.line(128, 252, x, y, '#4a6638', 3 + r() * 2)
+            g.save()
+            g.translate(x + (r() - 0.5) * 18, y + 18 + r() * 30)
+            g.rotate((r() - 0.5) * 1.4)
+            g.fillStyle = leaves[i % 4]
+            g.beginPath()
+            g.ellipse(0, 0, 8 + r() * 7, 18 + r() * 12, 0, 0, Math.PI * 2)
+            g.fill()
+            g.restore()
+          }
+          for (let i = 0; i < 22; i++) {
+            const x = 128 + (r() - 0.5) * 136,
+              y = 84 + (r() - 0.5) * 96
+            const rad = 10 + r() * 11,
+              col = blooms[i % 3]
+            for (let p = 0; p < 5; p++) {
+              const a = p * 1.257 + r()
+              g.disc(x + Math.cos(a) * rad * 0.48, y + Math.sin(a) * rad * 0.48, rad * 0.58, col)
+            }
+            g.disc(x, y, rad * 0.34, '#f5d276')
+          }
+        })
+      const yaw = Math.atan2(l.pos(0, 0, 1)[0] - l.pos(0, 0, 0)[0], l.pos(0, 0, 1)[2] - l.pos(0, 0, 0)[2])
       for (let j = 0; j < 9; j++) {
         let x = ((j - 4) * (w - 0.83)) / 9,
-          z = -0.61 - 0.254 * (j % 2)
-        C(...pos(x, 0.304, z), 0.18, 0.596, silver, 0.311)
-        for (let k = -2; k <= 2; k++) {
-          let h = 0.85 + ((k + j + 4) % 4) * 0.142
-          R(pos(x, 0.384, z), pos(x + 0.101 * k, h, z), 0.027, '#566940')
-          add(
-            new T.IcosahedronGeometry(0.136, 0),
-            ...pos(x + 0.101 * k, h, z),
-            j,
-            0,
-            k,
-            ['#ef8b82', '#cd4d64', '#f7dca0', '#b34968', '#74934a'][(j + k + 4) % 5],
-          )
-        }
+          z = -0.61 - 0.254 * (j % 2),
+          potH = 0.48 + (j % 3) * 0.08
+        C(...pos(x, potH / 2, z), 0.16, potH, j % 2 ? '#989a97' : '#7b7c7a', 0.255, 16)
+        C(...pos(x, potH + 0.015, z), 0.26, 0.025, silver, 0.26, 16)
+        const tex = bouquet(j % 4),
+          size = 0.72 + (j % 3) * 0.08
+        for (let k = 0; k < 2; k++)
+          P(...pos(x, potH + size * 0.42, z), size, size, tex, yaw + j * 0.4 + k * half, 'white', 0, 0, 3)
       }
       plant(l, -w * 0.34, -1.64, 1.52)
     } else {

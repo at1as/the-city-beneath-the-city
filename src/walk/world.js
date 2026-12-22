@@ -49,7 +49,7 @@ const roof = (e) => ceilings[e.kind] ?? 3.4
 const bespokeStreet = (e) => ['exit', 'outside', 'street'].includes(e.kind)
 const room = (e) => ['station', 'plaza', 'riopelle'].includes(e.kind)
 const angle = (e) => Math.atan2(-e.ux, -e.uz)
-export function world(scene, atlas, stationAtlas, crowd) {
+export function world(scene, atlas, stationAtlas, crowd = null) {
   scene.userData.crowd = crowd
   const {
     box: B,
@@ -730,6 +730,31 @@ export function world(scene, atlas, stationAtlas, crowd) {
   }
   finish()
   opening.build()
+  const ficus = art('indoor ficus', 512, 512, (g) => {
+    let s = 4127
+    const r = () => (s = (Math.imul(1664525, s) + 1013904223) >>> 0) / 4294967296
+    const greens = ['#374e2d', '#4c6737', '#617d42', '#2e4226', '#728e4c', '#455c31']
+    function branch(x, y, len, a, d) {
+      const X = x + len * Math.sin(a),
+        Y = y - len * Math.cos(a)
+      g.line(x, y, X, Y, '#4a3d2d', 1 + d * 1.4)
+      for (let j = 0; j < (d === 0 ? 16 : 10); j++) {
+        const rad = Math.sqrt(r()) * (d === 0 ? 36 : 26),
+          t = r() * 6.28
+        g.save()
+        g.translate(X + rad * Math.cos(t), Y + rad * Math.sin(t))
+        g.rotate(t + 0.4)
+        g.fillStyle = greens[Math.floor(r() * greens.length)]
+        g.beginPath()
+        g.ellipse(0, 0, 6 + r() * 6, 13 + r() * 9, 0, 0, pi * 2)
+        g.fill()
+        g.restore()
+      }
+      if (d > 0)
+        for (const side of [-1, 1]) branch(X, Y, len * (0.64 + 0.16 * r()), a + side * (0.35 + 0.5 * r()), d - 1)
+    }
+    for (let i = 0; i < 6; i++) branch(256, 266, 48 + r() * 20, i * 1.05 + 0.2, 2)
+  })
   for (const [i, { x, z, r }] of planters.entries()) {
     const y = height(x, z),
       scale = r / 0.7
@@ -737,42 +762,27 @@ export function world(scene, atlas, stationAtlas, crowd) {
     C(x, y + 0.8, z, r * 0.92, 0.06, '#453a28')
     S(x, y, z, r * 5, r * 5)
     C(x, y + 1.46 * scale, z, 0.087, 2.26 * scale, '#675644', 0.055)
-    for (let j = 0; j < 17; j++) {
-      const a = Math.sin(j * 15 + i) * r * 0.97,
-        b = Math.cos(j * 7 + i) * r * 0.97,
-        base = y + (2.57 + 0.56 * Math.sin(j * 5)) * scale
-      R([x, y + 1.51 * scale, z], [x + a, base, z + b], 0.022, '#614831')
-      const crown = new T.IcosahedronGeometry(r * 0.39, 1)
-      const v = crown.attributes.position
-      for (let k = 0; k < v.count; k++) {
-        const u = v.getX(k),
-          w = v.getZ(k),
-          h = v.getY(k)
-        const f = 1 + 0.23 * Math.sin(u * 67 + w * 71 + h * 64)
-        v.setXYZ(k, f * u, h * f * 1.45, w * f)
-      }
-      crown.computeVertexNormals()
-      add(
-        crown,
-        x + a,
-        base,
-        z + b,
-        0.1,
-        i,
-        0.25 * j,
-        ['#465031', '#708440', '#657338', '#41512f'][j % 4],
-      )
-      for (let k = 0; k < 5; k++) {
-        const t = k * 3.1 + j * 1.7
-        add(
-          new T.OctahedronGeometry(0.112 * scale).scale(0.54, 1.75, 0.89),
-          x + a + r * 0.39 * Math.sin(t),
-          base + 0.31 * Math.sin(k * 35 + i),
-          z + b + r * 0.39 * Math.cos(t),
-          t,
-          i,
-          0.54 * j,
-          ['#34412e', '#92a250', '#657338', '#626e32'][j % 4],
+    for (let j = 0; j < 14; j++) {
+      const theta = j * 2.399 + i * 0.7,
+        dist = r * (0.45 + 0.62 * ((j % 3) / 2))
+      const a = Math.cos(theta) * dist,
+        b = Math.sin(theta) * dist,
+        base = y + (2.35 + 0.78 * Math.sin(j * 2.1 + i)) * scale
+      R([x, y + 1.48 * scale, z], [x + a, base, z + b], 0.026, '#5c4632')
+      const size = (0.95 + 0.35 * ((j + i) % 3) * 0.5) * scale
+      for (let k = 0; k < 2; k++) {
+        P(
+          x + a,
+          base + 0.12 * scale,
+          z + b,
+          size,
+          size,
+          ficus,
+          theta + k * half,
+          ['#c9d8b3', '#b3c99b', '#dce6c4', '#a5be8e'][(j + k) % 4],
+          (k ? 0.36 : -0.28) + 0.14 * Math.sin(j + i),
+          0,
+          3,
         )
       }
     }
@@ -850,12 +860,20 @@ export function world(scene, atlas, stationAtlas, crowd) {
     finish,
   })
   street(scene, art, stock, glazing)
-  const people = castCrowd(crowdPlan(), crowd).map((plan) => commuter(scene, S, plan))
-  return (t, eye) => {
+  let people = null
+  function attachCrowd(loaded) {
+    if (!loaded || people) return
+    scene.userData.crowd = loaded
+    people = castCrowd(crowdPlan(), loaded).map((plan) => commuter(scene, S, plan))
+  }
+  if (crowd) attachCrowd(crowd)
+  const animate = (t, eye) => {
     favreau(t, eye)
     east(eye)
     opening.animate(t, eye)
     desjardins(t, eye)
-    return updateCrowd(people, t, eye)
+    return people ? updateCrowd(people, t, eye) : 0
   }
+  animate.attachCrowd = attachCrowd
+  return animate
 }

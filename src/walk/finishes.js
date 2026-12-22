@@ -1,6 +1,6 @@
 import * as T from 'three'
-import surfaceUrl from './aggregate.webp?inline'
-import roughnessUrl from './wear.webp?inline'
+import surfaceUrl from './aggregate.webp'
+import roughnessUrl from './wear.webp'
 
 // Channel-packed monochrome maps from the Poly Haven CC0 scans. The channels
 // carry terrazzo, exposed aggregate and granite in that order. These are data,

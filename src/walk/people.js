@@ -126,8 +126,14 @@ export function poseWalker(p, t, d) {
   p.detail.set(
     g.eyesX,
     g.eyesY,
-    occupied ? (v.item === 'phone' ? 0.46 : 0.96) : 0.13 - (v.leftHand ? g.hand * 0.52 : 0),
-    0.13 - (v.leftHand ? 0 : g.hand * 0.52),
+    occupied
+      ? v.item === 'phone'
+        ? 0.52
+        : v.item === 'shopping'
+          ? 0.98
+          : 0.94
+      : Math.max(0.18, 0.58 - (v.leftHand ? g.hand * 0.36 : 0)),
+    Math.max(0.18, 0.58 - (v.leftHand ? 0 : g.hand * 0.36)),
   )
   const phase = s.travel / step + seed
   const wave = Math.cos(tau * phase) * speed
@@ -198,41 +204,41 @@ export function poseWalker(p, t, d) {
       const arm = a * armWave * v.swing * (hold ? 0.3 : 1) * (1 + a * v.strideBias)
       const elbow = seated
         ? -0.908 - 0.119 * noise(seed + a)
-        : -0.127 + (0.127 - v.flex) * speed + 0.18 * arm
+        : -0.2 + (0.2 - v.flex) * speed + 0.18 * arm
       bend(
         k + 3,
         1,
-        (seated ? -0.33 + 0.15 * noise(seed + a) : 0.105 + arm + 0.017 * breath) -
+        (seated ? -0.33 + 0.15 * noise(seed + a) : 0.015 - 0.03 * idle + arm + 0.017 * breath) -
           0.38 * talk -
           0.13 * relaxed,
-        -a * (0.08 * relaxed),
-        a * ((seated ? 0.01 : 0.093 + 0.015 * sway) + 0.098 * talk - 0.064 * relaxed),
+        -a * (0.04 + 0.08 * relaxed),
+        a * ((seated ? 0.01 : 0.048 + 0.014 * sway) + 0.098 * talk - 0.042 * relaxed),
       )
       bend(
         k + 4,
         k + 3,
         elbow - 1.05 * talk - 0.29 * relaxed,
-        -a * ((seated ? 0.455 : 0.068) + 0.28 * talk + 0.21 * relaxed),
-        -a * (0.052 + 0.115 * talk),
+        -a * ((seated ? 0.455 : 0.085) + 0.28 * talk + 0.21 * relaxed),
+        -a * (0.036 + 0.115 * talk),
       )
       bend(
         k + 5,
         k + 4,
         0.028 * breath + 0.26 * talk * Math.sin(4 * t + seed),
-        -a * (0.09 + 0.54 * talk),
-        a * 0.13 * talk,
+        -a * (0.14 + 0.54 * talk),
+        a * (0.05 + 0.13 * talk),
       )
       if (watch) carryArm(p, g)
       if (a < 0 && v.item === 'phone' && g.read && (seated || v.habit === 2)) carryArm(p, g, g.read)
     }
-    if (!seated && d < 14) {
+    if (!seated && d < 22) {
       pivot.copy(C).applyMatrix4(pose[k + 2])
       pivot.z += 0.047
       pivot.multiply(mesh.scale).applyQuaternion(mesh.quaternion)
       const shade = feet[a > 0 ? 0 : 1]
       shade.position.set(p.px + pivot.x, h + 0.018, p.pz + pivot.z)
       shade.rotation.z = mesh.rotation.y
-      shade.material.opacity = 0.88 * (1 - smooth(y, 0, 0.13))
+      shade.material.opacity = 0.94 * (1 - smooth(y, 0, 0.13))
     }
   }
   p.item?.(pose, armWave, d < 23, raised, g.sip)
@@ -261,8 +267,8 @@ export function commuter(scene, shade, plan) {
     step,
     traits: style,
     steer: 0,
-    shade: footprint(1.36, 1.19, seated ? 0.33 : 0.59),
-    feet: seated ? [] : [footprint(0.338, 0.454, 0.81), footprint(0.338, 0.454, 0.81)],
+    shade: footprint(1.16, 1.02, seated ? 0.42 : 0.68),
+    feet: seated ? [] : [footprint(0.35, 0.46, 0.94), footprint(0.35, 0.46, 0.94)],
   }
 }
 
@@ -277,7 +283,7 @@ export function updateCrowd(people, t, eye) {
   for (const p of active) {
     const d = Math.hypot(p.px - eye.x, p.pz - eye.z)
     p.mesh.visible = p.shade.visible = true
-    for (const shade of p.feet) shade.visible = d < 14
+    for (const shade of p.feet) shade.visible = d < 22
     poseWalker(p, t, d)
   }
   return shift

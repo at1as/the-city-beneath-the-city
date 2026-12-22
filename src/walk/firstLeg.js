@@ -275,8 +275,8 @@ export function firstLeg({
         right
           ? [
               ['Galerie PVM', 7],
-              ['VIZONI', 1],
-              ['Les Effrontés', 1],
+              ['VIZONI', 0],
+              ['Les Effrontés', 7],
               ['ORLY', 3],
               ['', 3],
               ['RENAUD-BRAY', 5],
@@ -284,7 +284,7 @@ export function firstLeg({
               ['', 5],
               ['', 5],
               ['', 5],
-              ['Studio Résistance', 7],
+              ['Studio Résistance', 1],
               ['Spa InterVal', 3],
               ['', 5],
               ['Omer DeSerres', 5],
@@ -292,10 +292,10 @@ export function firstLeg({
             ]
           : [
               ['Galerie PVM', 0],
-              ['Jacob', 1],
-              ['UNDERWORLD', 7],
+              ['Jacob', 7],
+              ['UNDERWORLD', 2],
               ['M A S K A', 1],
-              ['Atelier 21', 3],
+              ['Atelier 21', 0],
               ['Jean-Paul Fortin', 2],
               ['', 2],
               ['M O U', 0],
@@ -848,6 +848,32 @@ export function firstLeg({
       g.type('parfums', 280, 121, 77, '#352b29', 'center', '@ Georgia')
       g.type('EAUX  •  SOINS  •  BEAUTÉ', 280, 202, 16, ink)
     })
+    const perfumeCase = art('perfume-case', 640, 288, (g) => {
+      const bg = g.createLinearGradient(0, 0, 0, 288)
+      bg.addColorStop(0, '#3a302b')
+      bg.addColorStop(0.5, '#251e1c')
+      bg.addColorStop(1, '#1a1514')
+      g.rectFill(bg)
+      for (let row = 0; row < 2; row++) {
+        const y = 130 + row * 126
+        g.rectFill('#ffe9c2', 14, y - 108, 612, 4)
+        g.rectFill('#d9c5a5', 14, y, 612, 8)
+        g.rectFill('#f6ecd8', 14, y, 612, 2)
+        for (let i = 0; i < 11; i++) {
+          const x = 36 + i * 54,
+            h = 42 + ((i * 19 + row * 13) % 28),
+            w = 22 + ((i + row) % 3) * 6
+          const juice = ['#d7a960', '#c97e68', '#e8d7a8', '#a85f52', '#e4b878'][(i + row * 2) % 5]
+          g.rectFill('#f4efe6', x - w / 2, y - h, w, h)
+          g.rectFill(juice, x - w / 2 + 3, y - h + 6, w - 6, h - 10)
+          g.rectFill('#fff8eb99', x - w / 2 + 4, y - h + 6, 3, h - 12)
+          g.rectFill('#1b1817', x - w * 0.25, y - h + 16, w * 0.5, 11)
+          g.rectFill('#c5a368', x - 5, y - h - 10, 10, 10)
+          g.rectFill('#292421', x - 7, y - h - 18, 14, 9)
+        }
+      }
+      grain(g, 9)
+    })
     for (const [cx, cz] of [
       [kiosk.x, kiosk.z],
       [x - 3.24, 114],
@@ -862,22 +888,16 @@ export function firstLeg({
         l.b(0, 1.126, 0, 3.08, 0.126, 0.19, '#e6ded3', true)
         const side = local(cx + s * 1.475, 0, cz, s * half)
         side.b(0, 0.673, 0, 6.86, 0.64, 0.096, cream, true)
-        for (let j = -2; j <= 2; j++) side.p(j * 1.33, 0.68, 0.06, 1.33, 0.6, panels[cz > 100 ? 5 : 3])
+        for (let j = -2; j <= 2; j++) side.p(j * 1.33, 0.68, 0.06, 1.33, 0.6, perfumeCase)
         side.p(0, 0.68, 0.078, 6.72, 0.6, glass, 'white', 2)
         side.b(0, 0.16, 0.061, 6.81, 0.032, 0.093, '#fff5d6', true)
         side.b(0, 1.16, 0.025, 6.89, 0.054, 0.12, silver)
         for (let i = -3; i <= 3; i++) side.b(i * 0.96, 0.71, 0.085, 0.033, 0.99, 0.045, steel)
         for (let j = -14; j <= 14; j++) {
-          const h = 0.13 + 0.087 * Math.sin(j * 80)
-          side.b(
-            j * 0.226,
-            0.94 + h / 2,
-            -0.29,
-            0.144,
-            h,
-            0.142,
-            [ink, '#a45b42', cream, '#9b7470', '#413940'][(j + 15) % 5],
-          )
+          const h = 0.11 + 0.065 * Math.abs(Math.sin(j * 2.1))
+          const bottle = ['#d8b272', '#c87e6c', '#efe4ce', '#b56e5c', '#5b4c47'][(j + 15) % 5]
+          C(...side.pos(j * 0.226, 0.94 + h / 2, -0.29), 0.042, h, bottle, 0.036, 10)
+          C(...side.pos(j * 0.226, 0.94 + h + 0.018, -0.29), 0.021, 0.036, j % 2 ? '#c5a368' : ink, 0.021, 8)
         }
         side.b(0, 1.21, -0.18, 6.83, 0.046, 0.65, '#eeeade', true)
         side.p(0, 1.03, 0.07, 6.77, 0.37, glass, 'white', 2)
@@ -1285,8 +1305,8 @@ export function firstLeg({
       const { hinge, p, e, side, yaw } = data
       const ahead = (p.x - eye.x) * e.ux + (p.z - eye.z) * e.uz
       const dist = len(p, eye)
-      if (dist > 5 || data.open < 0.02) data.facing = ahead < 0 ? -1 : 1
-      const v = Math.min(1, Math.max(0, (4.7 - dist) / 2.35))
+      if (dist > 6.8 || data.open < 0.02) data.facing = ahead < 0 ? -1 : 1
+      const v = Math.min(1, Math.max(0, (6.5 - dist) / 3.0))
       data.open = v * v * (3 - 2 * v)
       hinge.rotation.y = yaw - data.facing * side * data.open * 1.52
     }

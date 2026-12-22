@@ -334,7 +334,7 @@ This tour starts at the end of the Eaton walk, 12.7 m west of the main turn in G
 
 The model uses this shorter west entrance for the two longer walks too. The earlier path doubled back through the east arcade. The station and first part of the Bonaventure link now share the bottom landing’s height. The station-to-Bonaventure descent is modelled separately.
 
-[concourse.png](src/walk/concourse.png) contains original AI-generated shop backgrounds and an interpretation of a railway relief. The historic artwork, column designs and food displays are approximations. The schedule boards show fictional examples. Shop bays, track numbers, stair enclosures and seating are illustrative. Nearby shops and platform stairs are visual scenery outside the pedestrian route. The videos and photographs provide visual references only.
+[concourse.webp](src/walk/concourse.webp) contains original AI-generated shop backgrounds and an interpretation of a railway relief. The historic artwork, column designs and food displays are approximations. The schedule boards show fictional examples. Shop bays, track numbers, stair enclosures and seating are illustrative. Nearby shops and platform stairs are visual scenery outside the pedestrian route. The videos and photographs provide visual references only.
 
 ## Centre Eaton to Galerie PVM
 
@@ -351,7 +351,7 @@ The Eaton walk starts at the foot of the escalators on the tunnel level. At norm
 
 The McGill and Bonaventure sheets disagree on the east–west placement of the north approach. The model uses McGill through the straight bank corridor, then changes sheets in the overlapping east–west aisle. The PVM plan determines the sequence of turns, including the west passage under René-Lévesque on the two longer walks. It does not supply survey elevations. The three rises of 3.45, 0.97 and 3.23 m use estimated steps and slopes.
 
-The walk uses original geometry and materials. [displays.png](src/walk/displays.png) contains eight original AI-generated merchandise backdrops for the glazed bays. Glass, casework, lighting, signs, gates, bank machines, benches, escalators and hinges are rendered separately. The images and video above were studied as references. Their frames are not bundled in the app. Several shopfront names, exact units, merchandise, widths, door swings and lighting are illustrative. The walk combines different dates and does not represent live conditions.
+The walk uses original geometry and materials. [displays.webp](src/walk/displays.webp) contains eight original AI-generated merchandise backdrops for the glazed bays. Glass, casework, lighting, signs, gates, bank machines, benches, escalators and hinges are rendered separately. The images and video above were studied as references. Their frames are not bundled in the app. Several shopfront names, exact units, merchandise, widths, door swings and lighting are illustrative. The walk combines different dates and does not represent live conditions.
 
 ## Registration against the city grid
 

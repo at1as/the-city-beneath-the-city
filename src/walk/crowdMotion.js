@@ -174,7 +174,7 @@ export function placeCrowd(people, t, eye) {
     }
     for (const q of active)
       if (q !== p && p.party !== q.party)
-        avoid(q.s.x, q.s.z, q.seated ? 0.91 : 0.84, 2.8, q.s.locked ? 1 : 0.55)
+        avoid(q.s.x, q.s.z, q.seated ? 0.94 : 0.94, 3.05, q.s.locked ? 1 : 0.62)
     side = clamp(side, -0.65, 0.65)
     avoid(eye.x, eye.z, 0.99, 3.16, 1)
     const desired = clamp(side, -1.06, 1.06) * smooth(s.speed)
@@ -188,7 +188,7 @@ export function placeCrowd(people, t, eye) {
   }
   // Short-range constraints include the viewer. Project back toward the
   // original clear route at walls, handrails, benches and street furniture.
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < 4; pass++) {
     for (let i = 0; i < active.length; i++) {
       const p = active[i]
       for (let j = 0; j < i; j++) {
@@ -196,7 +196,7 @@ export function placeCrowd(people, t, eye) {
         if (p.s.locked && q.s.locked) continue
         const dx = p.px - q.px,
           dz = p.pz - q.pz
-        const radius = p.seated || q.seated ? 0.83 : 0.685
+        const radius = p.seated || q.seated ? 0.84 : p.party === q.party ? 0.685 : 0.78
         if (dx * dx + dz * dz >= radius * radius) continue
         const d = Math.hypot(dx, dz)
         const m = (radius - d) * (p.s.locked || q.s.locked ? 1 : 0.5)
@@ -221,7 +221,7 @@ export function placeCrowd(people, t, eye) {
         p.px += dx * (0.78 / d - 1)
         p.pz += dz * (0.78 / d - 1)
       }
-      if ((pass === 2 || d < 0.78) && !clearSpace({ x: p.px, z: p.pz })) {
+      if ((pass === 3 || d < 0.78) && !clearSpace({ x: p.px, z: p.pz })) {
         let a = 0,
           b = 1
         for (let j = 0; j < 5; j++) {

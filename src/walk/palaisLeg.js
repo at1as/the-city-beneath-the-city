@@ -447,9 +447,42 @@ export function palaisLeg({
         }
       }
     }
-    if (k === 'cdpRamp')
-      for (let x of [-1.801, 0.66])
-        b(x, rise / 2 + 0.011, -d / 2, x < 0 ? 1.071 : 1.632, 0.017, e.length, '#3b3531', true, pitch)
+    if (k === 'cdpRamp') {
+      const cdpMat = art('cdp ribbed mat', 256, 512, (g) => {
+        g.rectFill('#35312e')
+        // Transverse charcoal/rubber traction ribbing with worn centre tread.
+        for (let y = 0; y < 512; y += 8) {
+          g.rectFill('#47423e', 0, y, 256, 3)
+          g.rectFill('#24211f', 0, y + 5, 256, 2)
+        }
+        for (let x = 16; x < 240; x += 28) g.rectFill('#2a272555', x, 0, 2, 512)
+        const wear = g.createLinearGradient(0, 0, 256, 0)
+        wear.addColorStop(0, '#00000028')
+        wear.addColorStop(0.28, '#7c756c1c')
+        wear.addColorStop(0.5, '#8a827824')
+        wear.addColorStop(0.72, '#7c756c1c')
+        wear.addColorStop(1, '#00000028')
+        g.rectFill(wear)
+        g.rectFill('#9a9d9e', 0, 0, 7, 512)
+        g.rectFill('#9a9d9e', 249, 0, 7, 512)
+        grain(g, 18)
+      })
+      cdpMat.wrapS = cdpMat.wrapT = T.RepeatWrapping
+      cdpMat.repeat.set(1, Math.max(2, Math.round(e.length / 2.2)))
+      for (let x of [-1.801, 0.66]) {
+        const mw = x < 0 ? 1.071 : 1.632
+        b(x, rise / 2 + 0.011, -d / 2, mw, 0.017, e.length, '#3b3531', true, pitch)
+        P(
+          ...pos(x, rise / 2 + 0.021, -d / 2),
+          mw - 0.02,
+          e.length - 0.04,
+          cdpMat,
+          angle(e),
+          'white',
+          -half + pitch,
+        )
+      }
+    }
   }
   const graphite = '#545255'
 

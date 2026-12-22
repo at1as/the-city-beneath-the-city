@@ -329,7 +329,19 @@ export function buildFavreau({
       B(648.75 + v * 2.649, top + 1.662, 597.58, 0.741, 3.39, 0.491, concrete)
       B(647.95 + v * 1.965, top + 0.456, 582.1, 0.604, 0.914, 0.41, concrete)
     }
-    board(648.75, top + 2.607, 597.83, 3.86, 0.3, '←   Sortie      •      Complexe Guy-Favreau    ↑')
+    // Double-sided suspended bridge sign so reverse walkers see valid wayfinding, not mirrored text.
+    B(648.75, top + 2.607, 597.83, 3.94, 0.36, 0.08, cream, 0, 0, 0, true)
+    for (const s of [-1, 1]) B(648.75 + s * 1.56, top + 2.91, 597.83, 0.018, 0.36, 0.018, steel)
+    board(648.75, top + 2.607, 597.878, 3.86, 0.3, '←   Sortie      •      Complexe Guy-Favreau    ↑', 0)
+    board(
+      648.75,
+      top + 2.607,
+      597.782,
+      3.86,
+      0.3,
+      '↑   Métro   Place-d’Armes      •      Palais des congrès',
+      pi,
+    )
     C(651.08, top + 0.505, 601.16, 0.282, 1.005, chrome, 0.291, 18)
     C(651.08, top + 1.016, 601.16, 0.3, 0.147, '#2265a3')
     finish()
@@ -754,28 +766,58 @@ export function buildFavreau({
       0.798,
     )
   }
+  const ficus = art('indoor ficus', 512, 512, (g) => {
+    let s = 4127
+    const r = () => (s = (Math.imul(1664525, s) + 1013904223) >>> 0) / 4294967296
+    const greens = ['#374e2d', '#4c6737', '#617d42', '#2e4226', '#728e4c', '#455c31']
+    function branch(x, y, len, a, d) {
+      const X = x + len * Math.sin(a),
+        Y = y - len * Math.cos(a)
+      g.line(x, y, X, Y, '#4a3d2d', 1 + d * 1.4)
+      for (let j = 0; j < (d === 0 ? 16 : 10); j++) {
+        const rad = Math.sqrt(r()) * (d === 0 ? 36 : 26),
+          t = r() * 6.28
+        g.save()
+        g.translate(X + rad * Math.cos(t), Y + rad * Math.sin(t))
+        g.rotate(t + 0.4)
+        g.fillStyle = greens[Math.floor(r() * greens.length)]
+        g.beginPath()
+        g.ellipse(0, 0, 6 + r() * 6, 13 + r() * 9, 0, 0, pi * 2)
+        g.fill()
+        g.restore()
+      }
+      if (d > 0)
+        for (const side of [-1, 1]) branch(X, Y, len * (0.64 + 0.16 * r()), a + side * (0.35 + 0.5 * r()), d - 1)
+    }
+    for (let i = 0; i < 6; i++) branch(256, 266, 48 + r() * 20, i * 1.05 + 0.2, 2)
+  })
   function plant(x, y, z, tall = false) {
     const k = tall ? 1.49 : 1
     C(x, y + 0.313 * k, z, 0.274 * k, 0.626 * k, '#3b3734', 0.341 * k, 16)
     C(x, y + 0.624 * k, z, 0.352 * k, 0.058, '#594f48', 0.352 * k, 16)
     C(x, y + 1.303 * k, z, 0.051 * k, 1.578 * k, '#60412a', 0.028)
-    for (let t = 0; t < 42; t++) {
-      const a = 2.4 * t,
-        r = (0.17 + rnd() * 0.452) * k,
-        h = (1.326 + rnd() * 0.682) * k
+    for (let t = 0; t < 11; t++) {
+      const a = 2.399 * t,
+        r = (0.16 + rnd() * 0.42) * k,
+        h = (1.36 + rnd() * 0.72) * k
       const X = x + Math.sin(a) * r,
         Z = z + Math.cos(a) * r
-      if (t % 3 === 0) R([x, y + k * 1.133, z], [X, y + h, Z], 0.019 * k, '#51452d')
-      add(
-        new T.IcosahedronGeometry(1, 0).scale(0.164 * k, 0.253 * k, 0.106 * k),
-        X,
-        y + h,
-        Z,
-        rnd() * 0.9,
-        a,
-        0,
-        ['#537246', '#304e38', '#809051', '#588056'][t % 4],
-      )
+      R([x, y + k * 1.133, z], [X, y + h, Z], 0.019 * k, '#51452d')
+      const size = (0.72 + rnd() * 0.28) * k
+      for (let c = 0; c < 2; c++)
+        P(
+          X,
+          y + h + 0.08 * k,
+          Z,
+          size,
+          size,
+          ficus,
+          a + c * q,
+          ['#c5d7ad', '#aec897', '#d8e4be', '#9db886'][(t + c) % 4],
+          (c ? 0.34 : -0.26) + (rnd() - 0.5) * 0.22,
+          0,
+          3,
+        )
     }
     S(x, y, z, 1.78 * k, 1.78 * k)
   }
@@ -940,6 +982,7 @@ export function buildFavreau({
     B(612.46, high + 1.404, 490.02, 0.23, 3.822, 4.522, '#c2cfd4', 0, 0, 0, true)
     B(615.99, high - 0.06, 490.02, 7.66, 0.102, 4.881, '#b8ac96')
     for (let z of [488.05, 491.998]) B(616.08, high + 1.61, z, 7.659, 3.261, 0.153, cream)
+    B(619.86, high + 2.844, 490.144, 0.08, 0.36, 3.82, cream, 0, 0, 0, true)
     board(619.91, high + 2.844, 490.144, 3.76, 0.314, '↑  Rue Jeanne-Mance  ·  Jeanne-Mance Street', q)
     B(615.98, high + 3.139, 490.007, 7.699, 0.162, 4.561, cream)
     for (let j = 0; j < 11; j++) {
@@ -1014,12 +1057,23 @@ export function buildFavreau({
         }
       }
     }
-    for (const [z, t, angle] of [
-      [486.94, '↑  Atrium    •    Complexe Desjardins      Saint-Urbain  →', 0],
-      [478.62, '↑  Métro   Place-d’Armes      •      Palais des congrès', pi],
+    for (const [z, front, back, angle] of [
+      [
+        486.94,
+        '↑  Atrium    •    Complexe Desjardins      Saint-Urbain  →',
+        '←  Rue Saint-Urbain      •      Métro   Place-d’Armes  ↑',
+        0,
+      ],
+      [
+        478.62,
+        '↑  Métro   Place-d’Armes      •      Palais des congrès',
+        '↑  Atrium    •    Complexe Desjardins',
+        pi,
+      ],
     ]) {
       B(625, high + 2.799, z, 4.718, 0.392, 0.104, cream, 0, 0, 0, true)
-      board(625, high + 2.787, z + 0.068 * Math.cos(angle), 4.603, 0.353, t, angle)
+      board(625, high + 2.787, z + 0.068 * Math.cos(angle), 4.603, 0.353, front, angle)
+      board(625, high + 2.787, z - 0.068 * Math.cos(angle), 4.603, 0.353, back, angle + pi)
     }
     finish()
   }
@@ -1195,7 +1249,7 @@ export function buildFavreau({
     const dx = eye.x - doorway.x,
       dz = eye.z - doorway.z
     const along = dx * Math.sin(doorway.yaw) + dz * Math.cos(doorway.yaw)
-    const f = Math.max(0, Math.min(1, (4.4 - Math.hypot(dx, dz)) / 2.36))
+    const f = Math.max(0, Math.min(1, (6.4 - Math.hypot(dx, dz)) / 3.0))
     const open = f * f * (3 - 2 * f)
     for (const leaf of leaves) {
       if (!open) leaf.direction = along >= 0 ? -1 : 1

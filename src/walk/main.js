@@ -1,9 +1,10 @@
 import './walk.css'
 import { landingOffset } from './elevations.js'
 import { loadFinishes } from './finishes.js'
-import { loadCrowd } from './avatar.js'
-import stationUrl from './concourse.png?inline'
-import merchUrl from './displays.png?inline'
+import { loadCrowd, crowdInlined } from './avatar.js'
+import { createSound } from './sound.js'
+import stationUrl from './concourse.webp'
+import merchUrl from './displays.webp'
 import { setupRenderer } from './engine.js'
 import { world } from './world.js'
 import { itinerary, nearest, move, stepHeight } from './navigation.js'
@@ -541,9 +542,31 @@ $('#play').onclick = toggle
 const hide = () => document.body.classList.toggle('hidden')
 $('#hide').onclick = hide
 $('#show').onclick = hide
+const sound = createSound()
+const soundBtn = $('#sound')
+function syncSoundBtn() {
+  const m = sound.muted
+  soundBtn.classList.toggle('muted', m)
+  soundBtn.setAttribute('aria-pressed', String(!m))
+  soundBtn.title = m ? 'Unmute sound (U)' : 'Mute sound (U)'
+}
+soundBtn.onclick = () => {
+  sound.toggle()
+  syncSoundBtn()
+}
+function wakeAudio() {
+  if (!sound.muted && !sound.unlocked) sound.unlock()
+}
+window.addEventListener('pointerdown', wakeAudio, { passive: true })
 document.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase()
   if (e.metaKey || e.ctrlKey || e.altKey) return
+  wakeAudio()
+  if (key === 'u' && !e.repeat) {
+    sound.toggle()
+    syncSoundBtn()
+    return
+  }
   if (key === 'm' && !e.repeat) {
     e.preventDefault()
     openMap()
@@ -605,19 +628,32 @@ stick.onlostpointercapture = () => {
 }
 const held = (...names) => Number(names.some((k) => keys.has(k)))
 export async function boot() {
+  const status = $('#loading span')
   const atlas = new Image(),
     stationAtlas = new Image()
   stationAtlas.src = stationUrl
   atlas.src = merchUrl
-  const [crowd] = await Promise.all([
-    loadCrowd(),
+  const crowdPromise = loadCrowd(!crowdInlined)
+  const coreReady = Promise.all([
     loadFinishes(),
     document.fonts.ready,
     atlas.decode(),
     stationAtlas.decode(),
   ])
+  let crowd = null
+  if (crowdInlined) {
+    ;[crowd] = await Promise.all([crowdPromise, coreReady])
+  } else {
+    await coreReady
+  }
+  if (status) status.textContent = 'Building the walk…'
   const { scene, camera, draw, resize } = setupRenderer(canvas),
     animate = world(scene, atlas, stationAtlas, crowd)
+  if (!crowdInlined) {
+    crowdPromise
+      .then((loaded) => animate.attachCrowd(loaded))
+      .catch((err) => console.error('Crowd load failed:', err))
+  }
   let last = performance.now(),
     clock = 0,
     refreshTime = 0,
@@ -705,6 +741,7 @@ export async function boot() {
       const passing = animate(clock, pos)
       passOffset = passing || passOffset * Math.exp(-10 * dt)
       camera.position.x += passOffset
+      sound.update(clock, pos, nearest(pos).edge, moving, speed, steps)
       if (frames < 35 && dt > 0) {
         if (frames > 6) interval += dt
         if (++frames === 35 && interval > 1.22) resize(0.8)

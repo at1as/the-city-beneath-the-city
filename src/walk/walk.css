@@ -118,7 +118,8 @@ header .tools {
   height: 43px;
   box-shadow: 0 2px 20px #05161826;
 }
-#hide {
+#hide,
+#sound {
   width: 43px;
   padding: 0;
 }
@@ -279,8 +280,11 @@ footer {
   display: flex;
   bottom: 20px;
   right: 20px;
-  opacity: 0.16;
+  opacity: 0.58;
   font-size: 12px;
+  border: 1px solid #ffffff38;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 2px 14px #04090d73;
 }
 .hidden #show:hover {
   opacity: 1;
@@ -588,10 +592,22 @@ h3 {
   background: #121919b3;
   color: white;
 }
-#hide {
+#hide,
+#sound {
   width: 35px;
   height: 35px;
+  padding: 0;
   border: 1px solid #ffffff40;
+}
+#sound .off,
+#sound.muted .waves {
+  display: none;
+}
+#sound.muted .off {
+  display: block;
+}
+#sound.muted {
+  opacity: 0.72;
 }
 #here {
   max-width: 57vw;
@@ -791,6 +807,10 @@ dialog:not(.detail) #grid #waypoints.detailOnly {
   border-radius: 12px;
   background-color: transparent;
   cursor: pointer;
+  line-height: 1.2;
+  padding-top: 0;
+  padding-bottom: 0;
+  vertical-align: middle;
 }
 #desSources p,
 #guySources p,

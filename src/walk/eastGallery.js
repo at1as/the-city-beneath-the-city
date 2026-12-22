@@ -343,7 +343,7 @@ export function buildEast({ scene, B, P, C, R, local, art, lettering, discLight,
   }
   return (eye) => {
     for (const { leaf, x, s } of slides) {
-      const k = Math.min(1, Math.max(0, (5.2 - Math.abs(x - eye.x)) / 3.04))
+      const k = Math.min(1, Math.max(0, (6.8 - Math.abs(x - eye.x)) / 3.2))
       leaf.position.z = z0 + s * (0.554 + 1.137 * k * k * (3 - 2 * k))
       leaf.visible = eye.x > 616 && eye.x < 769 && eye.z > 410 && eye.z < 570
     }

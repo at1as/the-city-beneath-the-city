@@ -10,25 +10,78 @@ export function optics(renderer, camera) {
     depthTexture: depth,
     samples: Math.min(4, renderer.capabilities.maxSamples),
   })
+  const bloomOpts = { minFilter: T.LinearFilter, magFilter: T.LinearFilter, depthBuffer: false }
+  const bloomA = new T.WebGLRenderTarget(1, 1, bloomOpts)
+  const bloomB = new T.WebGLRenderTarget(1, 1, bloomOpts)
   const size = new T.Vector2()
+  const bloomSize = new T.Vector2(1, 1)
   const grade = new T.Vector3(1, 1, 1)
+  const quad = new T.PlaneGeometry(2, 2)
+  const passVert = `varying vec2 st;
+    void main(){st=uv; gl_Position=vec4(position.xy,0.,1.);}`
+  const extract = new T.Mesh(
+    quad,
+    new T.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      uniforms: { pixels: { value: view.texture }, stepUV: { value: new T.Vector2(1, 1) } },
+      vertexShader: passVert,
+      fragmentShader: `
+        uniform sampler2D pixels;
+        uniform vec2 stepUV;
+        varying vec2 st;
+        vec3 knee(vec3 s){
+          vec3 d=max(vec3(0.),s-.78);
+          return d*d/(d+.22);
+        }
+        void main(){
+          vec3 s=(
+            knee(texture2D(pixels,st+stepUV*vec2(-.5,-.5)).rgb)+
+            knee(texture2D(pixels,st+stepUV*vec2( .5,-.5)).rgb)+
+            knee(texture2D(pixels,st+stepUV*vec2(-.5, .5)).rgb)+
+            knee(texture2D(pixels,st+stepUV*vec2( .5, .5)).rgb)
+          )*.25;
+          gl_FragColor=vec4(s,1.);
+        }`,
+    }),
+  )
+  const blurDir = new T.Vector2()
+  const blur = new T.Mesh(
+    quad,
+    new T.ShaderMaterial({
+      depthTest: false,
+      depthWrite: false,
+      uniforms: { src: { value: bloomB.texture }, dir: { value: blurDir } },
+      vertexShader: passVert,
+      fragmentShader: `
+        uniform sampler2D src;
+        uniform vec2 dir;
+        varying vec2 st;
+        void main(){
+          vec3 c=texture2D(src,st).rgb*0.22702703;
+          c+=(texture2D(src,st+dir*1.38461538).rgb+texture2D(src,st-dir*1.38461538).rgb)*0.31621622;
+          c+=(texture2D(src,st+dir*3.23076923).rgb+texture2D(src,st-dir*3.23076923).rgb)*0.07027027;
+          gl_FragColor=vec4(c,1.);
+        }`,
+    }),
+  )
   const screen = new T.Mesh(
-    new T.PlaneGeometry(2, 2),
+    quad,
     new T.ShaderMaterial({
       depthTest: false,
       depthWrite: false,
       uniforms: {
         pixels: { value: view.texture },
         depths: { value: depth },
+        bloom: { value: bloomB.texture },
         clip: { value: new T.Vector2(camera.near, camera.far) },
         focal: { value: 0.5 / Math.tan((camera.fov * Math.PI) / 360) },
         size: { value: size },
         grade: { value: grade },
       },
-      vertexShader: `varying vec2 st;
-    void main(){st=uv; gl_Position=vec4(position.xy,0.,1.);}`,
+      vertexShader: passVert,
       fragmentShader: `
-    uniform sampler2D pixels,depths;
+    uniform sampler2D pixels,depths,bloom;
     uniform vec2 clip,size;
     uniform float focal;
     uniform vec3 grade;
@@ -46,7 +99,6 @@ export function optics(renderer, camera) {
       vec3 c=texture2D(pixels,st).rgb;
       float rad=clamp(.43*focal*size.y/d,2.,size.y*.085);
       float occ=0.;
-      vec3 halo=vec3(0.);
       // Repeatable spiral at two scales. Distances stay in world units on resize.
       vec2 ray=vec2(1.,0.);
       for(int i=0;i<8;i++){
@@ -56,24 +108,29 @@ export function optics(renderer, camera) {
         float span=max(1.,length(delta))*d/(size.y*focal);
         vec2 v=delta/size;
         occ+=max(0.,horizon(v,d,span)+horizon(-v,d,span)-.095);
-        vec3 s=texture2D(pixels,st+ray*(1.+.021*size.y*u*u)/size).rgb;
-        halo+=max(vec3(0.),s-.72);
         ray=mat2(-.7374,.6755,-.6755,-.7374)*ray;
       }
       c*=1.-min(.58,.112*occ)*(1.-smoothstep(9.,32.,d));
       c=pow(max(c,vec3(0.)),vec3(1.072))*grade;
-      c+=.054*halo*(1.-c);
+      vec3 glow=texture2D(bloom,st).rgb;
+      c+=.32*glow*(1.-c);
       gl_FragColor=vec4(c,1.);
       #include <colorspace_fragment>
     }`,
     }),
   )
-  screen.frustumCulled = false
+  extract.frustumCulled = blur.frustumCulled = screen.frustumCulled = false
   const flat = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1)
   return {
     resize(buffer) {
       size.copy(buffer)
       view.setSize(size.x, size.y)
+      const bw = Math.max(1, Math.round(size.x / 4)),
+        bh = Math.max(1, Math.round(size.y / 4))
+      bloomSize.set(bw, bh)
+      bloomA.setSize(bw, bh)
+      bloomB.setSize(bw, bh)
+      extract.material.uniforms.stepUV.value.set(1 / Math.max(1, size.x), 1 / Math.max(1, size.y))
     },
     draw(scene) {
       const { x, z } = camera.position
@@ -91,6 +148,16 @@ export function optics(renderer, camera) {
       mix(1, 0.998, 1.02, fade(x, 712, 724) * fade(z, 438, 451) * (1 - fade(z, 550, 561)))
       renderer.setRenderTarget(view)
       renderer.render(scene, camera)
+      renderer.setRenderTarget(bloomB)
+      renderer.render(extract, flat)
+      blur.material.uniforms.src.value = bloomB.texture
+      blurDir.set(1.25 / bloomSize.x, 0)
+      renderer.setRenderTarget(bloomA)
+      renderer.render(blur, flat)
+      blur.material.uniforms.src.value = bloomA.texture
+      blurDir.set(0, 1.25 / bloomSize.y)
+      renderer.setRenderTarget(bloomB)
+      renderer.render(blur, flat)
       renderer.setRenderTarget(null)
       renderer.render(screen, flat)
     },

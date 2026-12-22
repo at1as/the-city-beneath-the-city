@@ -141,6 +141,8 @@ export function stage(scene) {
   }
   // Combine static architecture by texture, blend mode and section for culling.
   function add(geo, x, y, z, rx, ry, rz, col, map = null, lit = false, overlay = 0) {
+    const cutout = overlay === 3
+    const alphaBlend = overlay === 1 || overlay === 2
     const id = (map?.uuid || 'flat') + '/' + overlay
     if (!shared.has(id))
       shared.set(
@@ -148,14 +150,15 @@ export function stage(scene) {
         new T.MeshBasicMaterial({
           map,
           vertexColors: true,
-          transparent: !!overlay,
-          depthWrite: !overlay,
+          transparent: alphaBlend,
+          alphaTest: cutout ? 0.37 : 0,
+          depthWrite: !alphaBlend,
           blending: overlay === 1 ? T.AdditiveBlending : T.NormalBlending,
           side: T.DoubleSide,
           forceSinglePass: true,
         }),
       )
-    if (!overlay) shared.get(id).onBeforeCompile = interior
+    if (!alphaBlend) shared.get(id).onBeforeCompile = interior
     const key = id + ':' + Math.floor(z / 32) + ':' + Math.floor(x / 32)
     if (!groups.has(key)) groups.set(key, { mat: shared.get(id), geos: [] })
     geo.applyQuaternion(new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')))
@@ -371,7 +374,7 @@ export function setupRenderer(canvas) {
             vec2 p=vec2(x+z,z-x);
             tile=pos.xz*.72;
             float speck=fract(52.982*fract(dot(floor(pos.xz*87.),vec2(.06711056,.00583715))));
-            float chip=(step(.82,speck)*.35-step(speck,.17)*.16)*(1.-smoothstep(.001,.016,fwidth(x)));
+            float chip=(step(.82,speck)*.35-step(speck,.17)*.16)*(1.-smoothstep(.001,.011,max(fwidth(x),fwidth(z))));
             color=(z<275.6&&max(abs(p.x-858.9),abs(p.y+376.3))<27.?vec3(.372,.324,.251):vec3(.179,.135,.105))+vec3(chip+grainFine*.53);
             float d=length(pos.xz-vec2(617.6,241.3));
             color+=vec3(.29,.045,.09)*(1.-smoothstep(3.,8.6,d));

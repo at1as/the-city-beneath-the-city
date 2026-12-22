@@ -273,7 +273,7 @@ function updateMarkers(position, yaw) {
           ')',
   )
   $('#cursor').style.display = local ? '' : 'none'
-  $('#detailStatus').textContent = local ? 'Your position' : 'Outside this area'
+  $('#detailStatus').textContent = local ? 'Your position' : 'You are outside this leg'
   $('#dot').setAttribute(
     'transform',
     'translate(' + position.x + ' ' + position.z + ') rotate(' + (-yaw * 180) / Math.PI + ')',
@@ -638,7 +638,7 @@ let onArmesPlan, onPalaisPlan, onVictoriaPlan, onStationPlan, onBonaPlan, landma
 function showDetail(show) {
   $('dialog').classList.toggle('detail', show)
   $('#areaSwitch').textContent = show
-    ? 'All routes'
+    ? 'All routes · 2.3 km'
     : onGuyPlan
       ? onGuyPlan === 'des'
         ? 'Guy-Favreau to Desjardins'
@@ -824,7 +824,7 @@ function drawDetail(
   $('#palSources').hidden = !pal
   $('#vicSources').hidden = !vic
   $('#bonaSources').hidden = !bon
-  $('#metres').textContent = 'Walk · ' + Math.round(localTrip.length) + ' m'
+  $('#metres').textContent = 'Leg · ' + Math.round(localTrip.length) + ' m'
   $('#stationSources').hidden = !rail
   $('#eatonSources').hidden = guy || street || rail || bon || vic || pal || est
   $('#waypoints').replaceChildren()

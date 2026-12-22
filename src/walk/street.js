@@ -114,6 +114,35 @@ export function street(scene, art, stock, glazing) {
   const wall = pattern(12, 32, 50, true),
     pavers = pattern(12, 8, 22),
     tiles = pattern(12, 19, 29, true)
+  const cibcBrick = texture(
+    paint(512, 512, (g) => {
+      g.rectFill('#786a5e')
+      const rows = 24,
+        cols = 8,
+        rh = 512 / rows,
+        cw = 512 / cols
+      const tones = ['#9d5c45', '#a96851', '#8e513c', '#b17258', '#965843', '#854c39']
+      for (let r = 0; r < rows; r++) {
+        const shift = (r % 2) * cw * 0.5
+        for (let c = -1; c <= cols; c++) {
+          const x = c * cw + shift,
+            y = r * rh
+          const col = tones[(r * 7 + c * 11 + 64) % tones.length]
+          g.rectFill(col, x + 2, y + 2, cw - 4, rh - 3.6)
+          g.rectFill('#ffffff22', x + 2, y + 2, cw - 4, 2)
+          g.rectFill('#29150d2a', x + 2, y + rh - 3.2, cw - 4, 2)
+        }
+      }
+      const weather = g.createLinearGradient(0, 0, 0, 512)
+      weather.addColorStop(0, '#1e161224')
+      weather.addColorStop(0.15, '#00000000')
+      weather.addColorStop(0.84, '#00000000')
+      weather.addColorStop(1, '#221a153a')
+      g.rectFill(weather)
+      grain(g, 24)
+    }),
+    true,
+  )
   const concrete = pattern(4, 4, 17)
   const asphalt = texture(
     paint(512, 512, (g) => {
@@ -145,30 +174,79 @@ export function street(scene, art, stock, glazing) {
       grain(g, 6)
     })
   }
-  const menu = art('menu boards', 300, 490, (g) => {
-    g.rectFill('#f3e3c9')
-    g.rectFill('#8f2e20', 6, 6, 288, 53)
-    g.type('餐 牌    MENU', 150, 34, 27)
-    for (let i = 0; i < 6; i++) {
-      const x = 77 + (i % 2) * 145,
-        y = 121 + 139 * Math.floor(i / 2)
-      g.disc(x, y, 51, '#46352b')
-      g.disc(x, y, 47, 'white')
-      g.disc(x, y, 41, '#d4a05c')
-      for (let j = 0; j < 70; j++) {
-        const r = 32 * Math.sqrt(rnd()),
-          t = rnd() * 6.28
-        g.disc(
-          x + Math.sin(t) * r,
-          y + Math.cos(t) * r,
-          2 + 6 * rnd(),
-          ['#9c371d', '#d2a858', '#537130', '#f0d694', '#7f3e1d'][j % 5],
-        )
+  function menuCard(variant = 0) {
+    const v = variant % 4
+    return art('menu board ' + v, 300, 490, (g) => {
+      if (v === 1) {
+        // Bubble tea / fruit tea dark slate board
+        g.rectFill('#1f2329')
+        g.rectFill('#c48f48', 6, 6, 288, 52)
+        g.type('茶 飲  •  THÉ', 150, 33, 25, '#1b1815')
+        const drinks = ['Taro', 'Matcha', 'Mangue', 'Perles', 'Litchi', 'Oolong']
+        const cols = ['#a885b8', '#7c9f62', '#eba944', '#c99762', '#e49ea6', '#b87643']
+        for (let i = 0; i < 6; i++) {
+          const x = 77 + (i % 2) * 145,
+            y = 122 + 136 * Math.floor(i / 2)
+          g.rectFill('#f6efe2', x - 31, y - 42, 62, 82)
+          g.rectFill(cols[i], x - 28, y - 34, 56, 70)
+          g.rectFill('#3a2722', x - 4, y - 62, 8, 50)
+          for (let k = 0; k < 10; k++) g.disc(x - 18 + (k % 5) * 9, y + 20 + Math.floor(k / 5) * 9, 4, '#2c1e1a')
+          g.type(drinks[i], x, y + 58, 16, cream)
+        }
+      } else if (v === 2) {
+        // Ramen / Sichuan red-and-gold specialty board
+        g.rectFill('#261b1a')
+        g.rectFill('#a62a24', 6, 6, 288, 56)
+        g.type('招 牌  •  SPÉCIAUX', 150, 35, 24, '#ffe9b8')
+        const dishes = ['Tonkotsu', 'Dan Dan', 'Bœuf épicé', 'Phở Bò', 'Mapo Tofu', 'Gyoza']
+        for (let i = 0; i < 6; i++) {
+          const y = 84 + i * 64
+          g.rectFill(i % 2 ? '#362623' : '#2d201e', 12, y, 276, 56)
+          g.disc(46, y + 28, 20, '#d8c9b0')
+          g.disc(46, y + 28, 16, i % 2 ? '#c45828' : '#d69c4e')
+          g.type(dishes[i], 82, y + 28, 18, cream, 'left')
+          g.type((13 + (i % 4)) + '.95', 274, y + 28, 16, '#ffd27d', 'right')
+        }
+      } else if (v === 3) {
+        // Bakery / Dim Sum warm kraft menu
+        g.rectFill('#efe2cb')
+        g.rectFill('#5a392b', 6, 6, 288, 54)
+        g.type('點 心  •  FRAIS DU JOUR', 150, 34, 21, '#fff3db')
+        const bakes = ['Brioche coco', 'Tarte œuf', 'Porc BBQ', 'Har Gow', 'Siu Mai', 'Gâteau taro']
+        for (let i = 0; i < 6; i++) {
+          const x = 77 + (i % 2) * 145,
+            y = 122 + 136 * Math.floor(i / 2)
+          g.rectFill('#fff8ec', x - 54, y - 48, 108, 96)
+          g.disc(x, y - 4, 34, ['#e6a44c', '#f3c95b', '#c67c3e', '#f2e8d5', '#e4b358', '#bfa0c8'][i])
+          g.type(bakes[i], x, y + 60, 15, '#3b2922')
+        }
+      } else {
+        g.rectFill('#f3e3c9')
+        g.rectFill('#8f2e20', 6, 6, 288, 53)
+        g.type('餐 牌    MENU', 150, 34, 27)
+        for (let i = 0; i < 6; i++) {
+          const x = 77 + (i % 2) * 145,
+            y = 121 + 139 * Math.floor(i / 2)
+          g.disc(x, y, 51, '#46352b')
+          g.disc(x, y, 47, 'white')
+          g.disc(x, y, 41, '#d4a05c')
+          for (let j = 0; j < 70; j++) {
+            const r = 32 * Math.sqrt(rnd()),
+              t = rnd() * 6.28
+            g.disc(
+              x + Math.sin(t) * r,
+              y + Math.cos(t) * r,
+              2 + 6 * rnd(),
+              ['#9c371d', '#d2a858', '#537130', '#f0d694', '#7f3e1d'][j % 5],
+            )
+          }
+          g.type(['Raviolis', 'Ramen', 'Riz frit', 'Nouilles', 'Poulet', 'Dim sum'][i], x, y + 62, 16, black)
+        }
       }
-      g.type(['Raviolis', 'Ramen', 'Riz frit', 'Nouilles', 'Poulet', 'Dim sum'][i], x, y + 62, 16, black)
-    }
-    grain(g, 12)
-  })
+      grain(g, 11)
+    })
+  }
+  const menu = menuCard(0)
   function windows(l, u, y, w, h, trim = cream) {
     l.b(u, y, -0.027, w + 0.183, h + 0.156, 0.133, '#372e29')
     l.p(u, y, 0.049, w, h, pane, rnd() > 0.5 ? '#e6e2da' : '#bbbbb8')
@@ -196,10 +274,10 @@ export function street(scene, art, stock, glazing) {
         g.type('82', 136, 852, 71, black)
         grain(g, 14)
       })
-      for (const h of [3.57, 6.69]) l.rail(u, h, -0.1, u, h, 1.38, 0.029, black)
-      l.b(u, 5.146, 0.892, 0.193, 3.372, 1.058, black)
+      for (const h of [3.77, 6.89]) l.rail(u, h, -0.1, u, h, 1.38, 0.029, black)
+      l.b(u, 5.346, 0.892, 0.193, 3.372, 1.058, black)
       for (const d of [-1, 1])
-        P(...l.pos(u + 0.098 * d, 5.146, 0.892), 1.01, 3.322, bookstore, l.ry + q * d)
+        P(...l.pos(u + 0.098 * d, 5.346, 0.892), 1.01, 3.322, bookstore, l.ry + q * d)
       return
     }
     for (let y of [4.18, 5.93]) l.rail(u, y, -0.13, u, y, 1.161, 0.028, black)
@@ -264,12 +342,58 @@ export function street(scene, art, stock, glazing) {
           g.rectFill('#fff1cc', x - 36, 218, 72, 7)
           g.type('茶', x, 260, 26, '#fcfaec')
         }
+      } else if (kind === 'roast') {
+        // Warm Cantonese BBQ window: hanging glazed roast ducks & pork strips over steel counter.
+        g.rectFill('#5a3322', 0, 80, 320, 260)
+        g.rectFill('#fff1c7', 0, 96, 320, 6)
+        g.rectFill('#8d8d8a', 0, 112, 320, 7)
+        for (let j = 0; j < 5; j++) {
+          const x = 34 + j * 62
+          g.line(x, 118, x, 148, '#c6c6c2', 3)
+          g.disc(x, 198, 22, j % 2 ? '#9f3d1c' : '#b84f22')
+          g.disc(x, 232, 24, j % 2 ? '#8f3116' : '#a8441e')
+          g.disc(x - 6, 212, 6, '#f6b86855')
+        }
+        g.rectFill('#b9bbb8', 0, 328, 320, 14)
+        g.rectFill('#633b2a', 0, 342, 320, 170)
+      } else if (kind === 'candy') {
+        // Dragon-beard candy counter & pastel gift boxes.
+        g.rectFill('#f2e6d0', 14, 108, 292, 230)
+        g.rectFill('#8e362e', 14, 108, 292, 42)
+        g.type('龍 鬚 糖  •  CONFISERIE', 160, 130, 19, '#ffe9bd')
+        for (let row = 0; row < 3; row++) {
+          const y = 176 + row * 54
+          g.rectFill('#a27751', 18, y + 36, 284, 7)
+          for (let j = 0; j < 5; j++) {
+            const x = 32 + j * 56
+            g.rectFill(['#d65b4c', '#e6b85c', '#5b8a7d', '#c77a8a', '#f7f1e3'][(j + row) % 5], x, y, 42, 34)
+            g.rectFill('#fff6dc', x + 8, y + 10, 26, 12)
+          }
+        }
+      } else if (kind === 'gifts') {
+        // Chinatown bookstore / souvenir shop with red lanterns and porcelain shelves.
+        g.rectFill('#382422')
+        for (let j = 0; j < 4; j++) {
+          const x = 44 + j * 78
+          g.line(x, 20, x, 82, '#1e1918', 2)
+          g.disc(x, 106, 24, '#c9342c')
+          g.rectFill('#efc05c', x - 12, 82, 24, 6)
+          g.rectFill('#efc05c', x - 12, 126, 24, 6)
+        }
+        for (let row = 0; row < 3; row++) {
+          const y = 210 + row * 72
+          g.rectFill('#6a4833', 12, y + 48, 296, 8)
+          for (let j = 0; j < 6; j++) {
+            const x = 24 + j * 46
+            g.rectFill(['#e7d8be', '#2e557d', '#b83c32', '#d7a84f', '#f4f0e6', '#3d695a'][(j + row) % 6], x, y + 8, 32, 40)
+          }
+        }
       } else {
         g.rectFill('#3d2522', 0, 293, 320, 125)
         for (let j = 0; j < 4; j++) {
           const x = 32 + 86 * j
-          g.rectFill('#9c2823', x - 22, 162, 44, 95)
-          g.type('福', x, 201, 29, '#fbd581')
+          g.rectFill(variant % 2 ? '#1e3a52' : '#9c2823', x - 22, 146, 44, 110)
+          g.type(variant % 2 ? '麵' : '福', x, 198, 29, '#fbd581')
           g.disc(x, 309, 29, '#271e1e')
           g.rectFill('#291d1c', x - 29, 307, 58, 88)
         }
@@ -323,15 +447,26 @@ export function street(scene, art, stock, glazing) {
       b(u, 2.833, 0.24, width, 0.23, 0.43, '#241e1d')
       const depth = isDoor ? 0.117 : 0.452
       if (!isDoor) {
+        const winKind = bakery
+          ? 'bakery'
+          : detail === 'tea'
+            ? 'tea'
+            : name.includes('Ethan')
+              ? 'roast'
+              : name.includes('Dragon')
+                ? 'candy'
+                : name.startsWith('GALERIE') || name.includes('CADEAUX')
+                  ? 'gifts'
+                  : 'restaurant'
         p(
           u,
           1.431,
           0.057,
           width - 0.035,
           2.32,
-          detail === 'produce' || name.includes('ÉPICERIE') || name.includes('CADEAUX')
+          detail === 'produce' || name.includes('ÉPICERIE')
             ? stock(j % 5)
-            : display(bakery || detail === 'tea' ? detail : 'restaurant', j % 3),
+            : display(winKind, (j + Math.round(start)) % 3),
           bakery ? '#fff2de' : jade ? '#cea886' : '#dbbdaa',
         )
         if (bakery) {
@@ -364,7 +499,7 @@ export function street(scene, art, stock, glazing) {
           }
         } else b(u, 0.625, 0.236, width - 0.12, 0.523, 0.41, '#41342e')
         if (!bakery && detail !== 'tea' && (j % 4 === 0 || (jade && j % 2 === 1)))
-          p(u, 1.256, 0.441, width * 0.84, 1.372, menu)
+          p(u, 1.256, 0.441, width * 0.84, 1.372, menuCard(Math.round(start) + j))
         if ((j % 3 === 1 || bakery) && !jade) {
           l.rail(u, 2.85, 0.248, u, 2.322, 0.248, 0.009, black)
           add(new T.SphereGeometry(0.093, 8, 7), ...pos(u, 2.267, 0.248), 0, 0, 0, '#ffe8ad', null, true)
@@ -399,11 +534,11 @@ export function street(scene, art, stock, glazing) {
     const height = jade ? 0.712 : detail === 'blade' ? 0.664 : 0.585
     const y = jade ? 3.122 : canopy ? 3.084 : 3.293
     const z = jade
-      ? 1.735
+      ? 1.765
       : canopy
         ? 1.244
         : bakery || detail === 'tea' || name.startsWith('GALERIE')
-          ? 0.872
+          ? 0.955
           : 0.53
     b(0, y, z - 0.09, w - 0.097, height + 0.094, 0.16, shade)
     if (jade) {
@@ -466,20 +601,56 @@ export function street(scene, art, stock, glazing) {
         name.startsWith('GALERIE') ? '#254578' : shade,
         name.startsWith('GALERIE') ? cream : ink,
       )
-    if (detail === 'produce')
+    if (detail === 'produce') {
+      const crateTex = art('produce-crate', 256, 256, (g) => {
+        g.rectFill('#5e432c')
+        for (let r = 0; r < 6; r++) {
+          g.rectFill(r % 2 ? '#a87d52' : '#9b7048', 4, r * 42 + 3, 248, 34)
+          g.rectFill('#cfa57644', 4, r * 42 + 3, 248, 4)
+        }
+        for (const x of [0, 236]) g.rectFill('#7c5938', x, 0, 20, 256)
+        grain(g, 18)
+      })
+      const prices = ['$2.99/lb', '$3.49/lb', '$1.99/lb']
+      const fruits = [
+        ['#e39527', '#f0a938', '#d67e1c'],
+        ['#89ad42', '#a5c256', '#6b8e32'],
+        ['#c4442d', '#d85a3a', '#a93424'],
+      ]
       for (let i = 0; i < 3; i++) {
-        const dx = (i - 1) * 0.929
-        b(dx, 0.548, 0.861, 0.851, 1.018, 0.832, '#a37a51')
-        for (let j = 0; j < 19; j++)
+        const dx = (i - 1) * 0.94
+        b(dx, 0.51, 0.85, 0.84, 0.96, 0.8, '#6e4e34')
+        p(dx, 0.51, 1.26, 0.84, 0.96, crateTex)
+        for (const s of [-1, 1]) {
+          b(dx + s * 0.41, 0.52, 1.25, 0.045, 0.98, 0.045, '#7e5c3d')
+          b(dx + s * 0.41, 0.52, 0.46, 0.045, 0.98, 0.045, '#7e5c3d')
+        }
+        b(dx, 1.01, 0.85, 0.87, 0.06, 0.84, '#8b6543')
+        const tag = art('price-' + i, 128, 84, (g) => {
+          g.rectFill('#fff8e6')
+          g.rectFill('#b9372a', 0, 0, 128, 24)
+          g.type('FRAIS', 64, 13, 14, cream)
+          g.type(prices[i], 64, 56, 26, '#231c18', 'center', 'bold @ Arial')
+        })
+        p(dx, 0.9, 1.275, 0.28, 0.18, tag)
+        for (let j = 0; j < 28; j++) {
+          const row = Math.floor(j / 7),
+            col = j % 7
           add(
-            new T.SphereGeometry(0.083, 6, 5),
-            ...pos(dx + (rnd() - 0.5) * 0.765, 1.101 + rnd() * 0.086, 0.83 + rnd() * 0.395),
+            new T.SphereGeometry(0.068 + (j % 3) * 0.008, 10, 8),
+            ...pos(
+              dx + (col - 3) * 0.108 + (rnd() - 0.5) * 0.03,
+              1.055 + (row === 1 || row === 2 ? 0.045 : 0) + rnd() * 0.035,
+              0.58 + row * 0.18 + (rnd() - 0.5) * 0.04,
+            ),
             0,
             0,
             0,
-            ['#e39527', '#9bb348', '#c44d30'][i],
+            fruits[i][j % 3],
           )
+        }
       }
+    }
   }
   for (const shop of frontages) storefront(1, shop)
   for (const shop of north) storefront(-1, shop)
@@ -611,12 +782,16 @@ export function street(scene, art, stock, glazing) {
     clad = '#817977'
   const pier = (l, u, w, h, v = 0) => {
     l.b(u, h / 2, v - 0.351, w, h, 0.697, face)
-    l.p(u, h / 2, v + 0.004, w, h, wall, face, 2.757)
+    l.p(u, h / 2, v + 0.004, w, h, cibcBrick, '#ffffff', 1.85)
+    for (const s of [-1, 1]) {
+      const [sx, sy, sz] = l.pos(u + s * (w / 2 + 0.005), h / 2, v - 0.351)
+      P(sx, sy, sz, 0.697, h, cibcBrick, l.ry + s * q, '#f2e8df', 0, 1.85)
+    }
     l.b(u, 0.172, v - 0.317, w + 0.044, 0.34, 0.782, '#aa9786')
   }
   const top = (l, w, centres) => {
     l.b(0, 7.001, -3.18, w, 6.185, 6.09, face)
-    l.p(0, 7.001, -0.119, w, 6.212, wall, face, 2.751)
+    l.p(0, 7.001, -0.119, w, 6.212, cibcBrick, '#ffffff', 1.85)
     l.b(0, 10.181, -0.1, w + 0.11, 0.171, 0.64, '#5a4f48')
     l.b(0, 10.317, -0.1, w + 0.13, 0.081, 0.79, '#352c29')
     l.b(0, 11.665, -0.547, w, 2.876, 0.168, clad, -0.395)
@@ -643,6 +818,7 @@ export function street(scene, art, stock, glazing) {
     bank.b(0, h + 1.11, 1.01, 6.24, 0.04, 0.071, metal)
   }
   bank.b(0, 1.897, -3.397, 20.982, 3.907, 0.446, face)
+  bank.p(0, 1.897, -3.17, 20.982, 3.907, cibcBrick, '#e6dbd2', 1.85)
   bank.b(0, 3.904, -1.476, 21.06, 0.294, 3.207, '#b8a087')
   // Red fascia in four sections, deep reveals, blinds and granite seats.
   for (let i = 0; i < 4; i++) {
@@ -671,6 +847,16 @@ export function street(scene, art, stock, glazing) {
         bank.b(u - 1.506 + j * 0.043, 1.77, front + 0.096, 0.026, 2.391, 0.081, '#5e665d')
       for (let s of [-1, 1]) {
         bank.b(u + s * 2.198, 1.564, -0.46, 0.145, 3.149, 1.145, face)
+        P(
+          ...bank.pos(u + s * 2.12, 1.564, -0.46),
+          1.145,
+          3.149,
+          cibcBrick,
+          bank.ry - s * q,
+          '#e6dbd2',
+          0,
+          1.85,
+        )
         bank.b(u + s * 2.198, 0.292, -0.354, 0.24, 0.552, 1.268, '#ac9989')
       }
     }
@@ -691,15 +877,7 @@ export function street(scene, art, stock, glazing) {
   // Low planted garden coping next to the stairs and a standing directory.
   portal.b(6.626, 0.449, -0.408, 5.87, 0.899, 1.706, '#b39f8c')
   portal.b(6.626, 0.919, -0.412, 5.984, 0.136, 1.848, '#d1c1ad')
-  for (let i = 0; i < 18; i++)
-    add(
-      new T.IcosahedronGeometry(0.426 + 0.173 * rnd(), 0),
-      ...portal.pos(4.29 + i * 0.267, 1.214 + rnd() * 0.396, -0.267),
-      0,
-      i,
-      0.4,
-      ['#425336', '#34482a', '#677338'][i % 3],
-    )
+  portal.b(6.626, 0.88, -0.408, 5.56, 0.08, 1.44, '#3e3329')
   const st = frame(726.371, 486.502, q)
   st.b(0, 1.28, 0, 0.913, 2.56, 0.195, black)
   st.b(0, 0.299, 0, 1.004, 0.589, 0.364, '#998d80')
@@ -1081,23 +1259,47 @@ export function street(scene, art, stock, glazing) {
       bay.b(x, 7.361, 1.097, 0.091, 6.539, 0.115, cream)
     }
   const horizon = art('distant windows', 512, 512, (g) => {
-    g.rectFill('#a7a09c')
-    for (let i = 0; i < 11; i++)
-      for (let j = 0; j < 14; j++)
-        g.rectFill(rnd() > 0.2 ? '#515f69' : '#81888b', i * 46.55 + 3, j * 36.57 + 4, 36, 26)
+    const bg = g.createLinearGradient(0, 0, 0, 512)
+    bg.addColorStop(0, '#969da4')
+    bg.addColorStop(0.5, '#a9a49c')
+    bg.addColorStop(1, '#8d8780')
+    g.rectFill(bg)
+    for (let j = 0; j < 14; j++) {
+      const y = j * 36.57
+      g.rectFill('#6f7479', 0, y, 512, 5)
+      for (let i = 0; i < 11; i++) {
+        const x = i * 46.55 + 4
+        const gl = g.createLinearGradient(x, y + 6, x, y + 32)
+        const lit = rnd() > 0.22
+        gl.addColorStop(0, lit ? '#5f778b' : '#7b8790')
+        gl.addColorStop(0.55, lit ? '#475c6e' : '#64717a')
+        gl.addColorStop(1, lit ? '#708496' : '#858e93')
+        g.rectFill(gl, x, y + 6, 37, 25)
+        g.rectFill('#ffffff1f', x + 2, y + 7, 33, 5)
+      }
+    }
+    grain(g, 14)
   })
-  for (const [x, z, w, h] of [
-    [768, 481, 18, 20],
-    [781, 470, 34, 36],
-    [718, 553, 28, 38],
-    [712, 442, 27, 45],
-    [844, 459, 16, 20],
-    [861, 531, 18, 24],
-    [815, 561, 26, 35],
+  for (const [x, z, w, h, tint] of [
+    [768, 481, 18, 20, '#9b9387'],
+    [781, 470, 34, 36, '#a59e96'],
+    [718, 553, 28, 38, '#979da2'],
+    [712, 442, 27, 45, '#9f988f'],
+    [844, 459, 16, 20, '#a29688'],
+    [861, 531, 18, 24, '#9299a0'],
+    [815, 561, 26, 35, '#9c968d'],
+    // Richer downtown / CHUM-direction east skyline visible beyond Rue Clark.
+    [878, 490, 22, 34, '#949fa8'],
+    [896, 518, 24, 46, '#a99f93'],
+    [912, 474, 26, 54, '#8896a3'],
+    [926, 504, 20, 39, '#b1a394'],
   ]) {
     const l = frame(x, z, x > 760 ? -q : q)
-    l.b(0, h / 2, -7, w, h, 14, '#9b9387')
-    l.p(0, h / 2, 0.018, w, h, horizon)
+    l.b(0, h / 2, -7, w, h, 14, tint)
+    l.p(0, h / 2, 0.018, w, h, horizon, tint === '#8896a3' ? '#c8d6e2' : '#f2eee8')
+    // Subtle rooftop cornice and mechanical penthouse silhouette.
+    l.b(0, h + 0.35, -7, w + 0.5, 0.7, 14.4, '#6d6b68')
+    l.b(w * 0.12, h + 2.2, -7.2, w * 0.42, 3.2, 6.4, '#7d7b77')
     for (let v of [-1, 1]) P(...l.pos(v * (w / 2 + 0.02), h / 2, -7), 14, h, horizon, l.ry + v * q)
   }
   for (let i = -5; i <= 5; i++) {
@@ -1125,33 +1327,52 @@ export function street(scene, art, stock, glazing) {
   finish()
 
   const leaves = art('honey locust', 512, 512, (g) => {
-    // Build an irregular branching silhouette. The same cutout casts the dappled shadow.
+    // Build an irregular branching silhouette with a lush leafy interior so canopies
+    // never show a hollow twig-wheel hole while still casting dappled street shadows.
+    const palette = ['#477639', '#75993c', '#385227', '#739749', '#88a944', '#46682b']
+    function cluster(cx, cy, count, spread) {
+      for (let j = 0; j < count; j++) {
+        const r = Math.sqrt(rnd()) * spread,
+          t = rnd() * 6.28
+        g.save()
+        g.translate(cx + r * Math.cos(t), cy + r * Math.sin(t))
+        g.rotate(t)
+        g.fillStyle = palette[Math.floor(rnd() * palette.length)]
+        g.beginPath()
+        g.ellipse(0, 0, 2.8 + rnd() * 3.1, 5.8 + rnd() * 4.6, 0, 0, pi * 2)
+        g.fill()
+        g.restore()
+      }
+    }
     function sprig(x, y, len, angle, d) {
       const X = x + len * Math.sin(angle),
         Y = y - len * Math.cos(angle)
-      g.line(x, y, X, Y, '#4f492c', 0.46 + d * 0.911)
-      if (d <= 2) {
-        for (let j = 0; j < 20; j++) {
-          const r = Math.sqrt(rnd()) * 24,
-            t = rnd() * 6.28
-          g.save()
-          g.translate(X + r * Math.cos(t), Y + r * Math.sin(t))
-          g.rotate(t)
-          g.fillStyle = ['#477639', '#75993c', '#385227', '#739749', '#88a944', '#46682b'][
-            Math.floor(rnd() * 6)
-          ]
-          g.beginPath()
-          g.ellipse(0, 0, 2.26 + rnd() * 2.54, 5.1 + rnd() * 4, 0, 0, pi * 2)
-          g.fill()
-          g.restore()
-        }
-      }
+      g.line(x, y, X, Y, '#4f492c', 0.46 + d * 0.85)
+      if (d <= 3) cluster(X, Y, d <= 2 ? 22 : 14, d <= 2 ? 27 : 22)
       if (d > 0)
         for (let i of [-1, 1])
           sprig(X, Y, len * (0.61 + 0.19 * rnd()), angle + i * (0.264 + rnd() * 0.72), d - 1)
     }
-    for (let i = 0; i < 7; i++) sprig(256, 277, 55 + rnd() * 22, i * 0.629, 4)
+    for (let i = 0; i < 7; i++) sprig(256, 277, 52 + rnd() * 20, i * 0.897 + 0.15, 4)
+    cluster(256, 277, 68, 72)
   })
+  // Replace faceted planter shrubs outside 1100 Saint-Urbain with layered foliage cards.
+  for (let i = 0; i < 24; i++) {
+    const u = 4.18 + i * 0.214,
+      v = -0.22 - ((i % 3) - 1) * 0.32
+    const sz = 0.78 + 0.26 * rnd()
+    for (let k = 0; k < 2; k++) {
+      P(
+        ...portal.pos(u + (rnd() - 0.5) * 0.18, 1.18 + rnd() * 0.34, v),
+        sz,
+        sz * 0.92,
+        leaves,
+        i * 1.1 + k * q,
+        ['#4f6e3d', '#638348', '#3f5a31', '#749450'][(i + k) % 4],
+        (k ? 0.32 : -0.26) + (rnd() - 0.5) * 0.24,
+      )
+    }
+  }
   function tree(x, z, r) {
     const H = 2.176 + r * 0.2
     const { b, p } = frame(x, z, 0)
@@ -1179,7 +1400,7 @@ export function street(scene, art, stock, glazing) {
           leaves,
           theta + 1.853 * k,
           ['#c0d799', '#96bb86', '#f5edb1', '#e0fbb2'][k],
-          rnd() * 2.44 - 1.22,
+          rnd() * 1.15 - 0.58,
         )
       }
     }
@@ -1260,7 +1481,7 @@ export function street(scene, art, stock, glazing) {
     [742.36, 505.82, -1],
     [742.79, 515.77, -1],
   ]) {
-    C(x, base + 2.41, z, 0.084, 4.82, black)
+    C(x, base + 2.55, z, 0.084, 5.1, black)
     C(x, base + 0.216, z, 0.154, 0.432, black)
     const l = frame(x, z, s * q)
     for (let i = 0; i < 3; i++) {
@@ -1318,7 +1539,13 @@ export function street(scene, art, stock, glazing) {
         g.line(x, y, X, Y, 'white', 11)
     })
     l.p(0, 3.073, 0.355, 0.425, 0.58, walk)
-    if (s < 0) l.p(-0.54, 4.855, 0.031, 1.396, 0.237, sign('Saint-Urbain', cream, black))
+    if (s < 0) {
+      // Mount street blade cleanly above the signal head on a double-sided backing.
+      l.b(-0.79, 4.96, 0, 1.44, 0.27, 0.036, black)
+      l.rail(-0.08, 4.96, 0, 0, 4.96, 0, 0.02, black)
+      l.p(-0.79, 4.96, 0.022, 1.396, 0.237, sign('Saint-Urbain', cream, black))
+      P(...l.pos(-0.79, 4.96, -0.022), 1.396, 0.237, sign('Saint-Urbain', cream, black), l.ry + pi)
+    }
   }
   const ad = frame(744.22, 505.48, -q)
   C(744.22, base + 1.526, 505.48, 0.538, 3.052, '#565355')
@@ -1355,11 +1582,12 @@ export function street(scene, art, stock, glazing) {
     C(x, base + 0.974, z, 0.152, 0.011, black)
     S(x, base, z, 1.3, 1.268, 0.7)
   }
-  for (const [u, v] of boards) {
+  for (const [bi, [u, v]] of boards.entries()) {
     const l = lane(u, v, -q - 0.17 * Math.sign(v))
+    const boardTex = menuCard(bi + (v < 0 ? 1 : 0))
     l.b(0, 0.61, 0, 0.69, 1.224, 0.083, black, -0.152)
-    l.p(0, 0.619, 0.061, 0.642, 1.127, menu, 'white', 0, -0.152)
-    l.p(0, 0.619, -0.064, 0.642, 1.127, menu, 'white', 0, -0.152)
+    l.p(0, 0.619, 0.061, 0.642, 1.127, boardTex, 'white', 0, -0.152)
+    l.p(0, 0.619, -0.064, 0.642, 1.127, boardTex, 'white', 0, -0.152)
     for (const side of [-1, 1]) l.rail(side * 0.326, 1.18, -0.074, side * 0.326, 0, -0.39, 0.022, metal)
   }
   // Slender lighting standards and two lengthwise strings of small lanterns under the canopy.
@@ -1378,14 +1606,22 @@ export function street(scene, art, stock, glazing) {
         metal,
       )
   }
+  // Transverse anchor wires between building facades and light standards at each span peak.
+  for (const u of [8, 24.2, 40.4, 56.6, 72.8]) {
+    const span = lane(u, 0)
+    span.rail(0, 5.917, -4.55, 0, 5.917, 4.55, 0.012, black)
+  }
   for (let side of [-1, 1]) {
     const l = lane(0, side * 1.129)
-    for (let j = 0; j < 34; j++) {
-      const u = j * 2.52,
-        h = (t) => 5.917 - 0.561 * Math.sin(((t % 16.8) * pi) / 16.8)
-      l.rail(u, h(u), 0, u + 2.52, h(u + 2.52), 0, 0.014, black)
+    const spanStart = 8,
+      spanEnd = 72.8
+    const h = (t) => 5.917 - 0.52 * Math.sin((((t - spanStart) % 16.2) * pi) / 16.2)
+    for (let u = spanStart; u < spanEnd - 0.01; u += 2.7) {
+      const next = Math.min(spanEnd, u + 2.7)
+      l.rail(u, h(u), 0, next, h(next), 0, 0.014, black)
       for (let b = -1; b <= 1; b++) {
-        const t = u + b * 0.821
+        const t = u + b * 0.9
+        if (t < spanStart + 0.25 || t > spanEnd - 0.25) continue
         add(
           new T.SphereGeometry(0.027, 5, 4),
           ...l.pos(t, h(t) - 0.053, 0),
@@ -1572,7 +1808,7 @@ export function street(scene, art, stock, glazing) {
   tea.p(
     0,
     3.293,
-    0.876,
+    0.959,
     5.26,
     0.571,
     art('tea fascia', 1280, 170, (g) => {
@@ -1650,17 +1886,31 @@ export function street(scene, art, stock, glazing) {
       for (let s of [-1, 1]) l.b(x, 0.031, s * 0.263, 0.072, 0.062, 0.049, black)
     }
     l.rail(-0.776, 1.532, 0, 0.776, 1.532, 0, 0.022, metal)
-    for (let j = 0; j < 18; j++) {
-      const x = -0.618 + j * 0.073,
-        h = 0.558 + 0.214 * rnd(),
-        tint = ['#be342d', '#eece65', '#ebf0e3', '#334358', '#225577', '#6f9b93', '#3c3136', '#e6a482'][
+    for (let j = 0; j < 16; j++) {
+      const x = -0.60 + j * 0.08,
+        h = 0.56 + 0.18 * rnd(),
+        tint = ['#b83730', '#dfc060', '#e7e4d8', '#2f3f54', '#265270', '#5f8780', '#383035', '#d99878'][
           Math.floor(rnd() * 8)
         ]
-      l.rail(x, 1.522, 0, x, 1.401, 0, 0.011, metal)
-      l.b(x, 1.402 - h / 2, 0, 0.064, h, 0.455, tint)
+      l.rail(x, 1.522, 0, x, 1.425, 0, 0.008, metal)
+      for (let s of [-1, 1]) l.rail(x, 1.425, 0, x, 1.365, s * 0.19, 0.011, '#8c6945')
+      add(
+        new RoundedBoxGeometry(0.052, h, 0.42, 2, 0.02),
+        ...l.pos(x, 1.375 - h / 2, 0),
+        0,
+        l.ry,
+        0,
+        tint,
+      )
       for (let s of [-1, 1]) {
-        l.rail(x, 1.434, 0, x, 1.348, s * 0.225, 0.036, tint)
-        l.b(x, 1.251, s * 0.226, 0.068, 0.257, 0.139, tint, s * 0.255)
+        add(
+          new RoundedBoxGeometry(0.05, 0.24, 0.13, 1, 0.016),
+          ...l.pos(x, 1.245, s * 0.215),
+          s * 0.22,
+          l.ry,
+          0,
+          tint,
+        )
       }
     }
   }

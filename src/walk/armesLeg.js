@@ -585,42 +585,64 @@ export function buildArmes({
             for (let v of [-1, 1]) b(xx + v * 0.336, 0.797, -1.295, 0.112, 0.319, 0.69, red)
           }
           if (kind === 3) {
+            const floral = (variant) =>
+              art('sky-floral-' + variant, 256, 256, (g) => {
+                let s = 3371 + variant * 211
+                const r = () => (s = (Math.imul(1664525, s) + 1013904223) >>> 0) / 4294967296
+                const palettes = [
+                  ['#f08ea0', '#c94c71', '#f9dce3'],
+                  ['#f5cc7d', '#e59a4a', '#fff4d4'],
+                  ['#b67ac4', '#7a3f8f', '#eadcf2'],
+                  ['#f3ede0', '#dce4c8', '#eed7a4'],
+                  ['#68995a', '#4a7542', '#95b978'],
+                ][variant % 5]
+                const greens = ['#2f5234', '#466e40', '#5d844b', '#3b613b']
+                for (let m = 0; m < 22; m++) {
+                  const x = 128 + (r() - 0.5) * 145,
+                    y = 88 + (r() - 0.5) * 116
+                  g.line(128, 252, x, y, '#3f5f39', 3 + r() * 2)
+                  g.save()
+                  g.translate(x + (r() - 0.5) * 16, y + 18 + r() * 34)
+                  g.rotate((r() - 0.5) * 1.5)
+                  g.fillStyle = greens[m % 4]
+                  g.beginPath()
+                  g.ellipse(0, 0, 7 + r() * 7, 19 + r() * 14, 0, 0, pi * 2)
+                  g.fill()
+                  g.restore()
+                }
+                for (let m = 0; m < 18; m++) {
+                  const x = 128 + (r() - 0.5) * 134,
+                    y = 78 + (r() - 0.5) * 96,
+                    rad = 9 + r() * 11
+                  for (let p = 0; p < 5; p++) {
+                    const a = p * 1.257 + r()
+                    g.disc(x + Math.cos(a) * rad * 0.45, y + Math.sin(a) * rad * 0.45, rad * 0.55, palettes[m % 3])
+                  }
+                  g.disc(x, y, rad * 0.3, '#f2ca66')
+                }
+              })
             for (let k = 0; k < 4; k++) {
-              const a = xx + u * (k - 1.5) * 0.239
-              const pot = [cream, lead, '#927464', black][(k + j) % 4]
-              C(...pos(a, 0.308, -0.76), 0.148, 0.55, pot, 0.218, 14)
-              C(...pos(a, 0.59, -0.76), 0.23, 0.051, pot)
-              C(...pos(a, 0.619, -0.76), 0.204, 0.012, '#46322a')
-              for (let r = 0; r < 7; r++) {
-                const X = a + 0.169 * Math.cos(r * 3.94),
-                  Y = 0.97 + 0.442 * Math.sin(r + 2 * k)
-                R(pos(a, 0.37, -0.76), pos(X, Y, -0.77), 0.027, '#466947')
-                const z = -0.768 + 0.154 * Math.cos(3.71 * r)
-                R(pos(a, 0.58, -0.76), pos(X, Y, z), 0.012, '#43623d')
-                R(
-                  pos(a, 0.66, -0.76),
-                  pos(a + 0.243 * Math.sin(r * 2.45), Y - 0.105, z - 0.073),
-                  0.034,
-                  r % 2 ? '#587343' : '#305439',
+              const a = xx + u * (k - 1.5) * 0.239 + ((k + j) % 2 ? 0.04 : -0.04)
+              const zPot = -0.72 - ((k + j) % 3) * 0.16
+              const potH = 0.42 + ((k * 3 + j) % 3) * 0.12
+              const pot = [cream, lead, '#927464', black, '#b79e82'][(k + j * 2) % 5]
+              C(...pos(a, potH / 2, zPot), 0.135, potH, pot, 0.205, 16)
+              C(...pos(a, potH + 0.018, zPot), 0.215, 0.042, pot, 0.215, 16)
+              C(...pos(a, potH + 0.042, zPot), 0.19, 0.012, '#46322a')
+              const size = 0.68 + ((k + j) % 3) * 0.14
+              const tex = floral((k + j * 3) % 5)
+              for (let c = 0; c < 2; c++)
+                P(
+                  ...pos(a, potH + size * 0.44, zPot),
+                  size,
+                  size,
+                  tex,
+                  pi + 0.052 + k * 0.55 + c * (pi / 2),
+                  'white',
+                  0,
+                  0,
+                  3,
                 )
-                const bloom = [cream, '#e95f78', '#ffbc79', '#a33a72', '#eae2d1', '#558b51'][
-                  (k + 2 * j) % 6
-                ]
-                for (let i = 0; i < 4; i++)
-                  C(
-                    ...pos(
-                      X + 0.041 * Math.cos(i * 1.57),
-                      Y + 0.038 * Math.sin(i * 1.57),
-                      z + 0.018 * i,
-                    ),
-                    0.031,
-                    0.077,
-                    bloom,
-                    0.053,
-                    6,
-                  )
-                C(...pos(X, Y + 0.058, z + 0.026), 0.026, 0.038, '#edb349', 0.033, 8)
-              }
             }
           }
           if (kind === 5 || kind === 6) {

@@ -147,26 +147,31 @@ export function buildDesjardins({
       B(x + i * 0.164, y + 0.495, z + 0.327, 0.271, 0.709, 0.02, i < 0 ? '#194972' : '#48483e')
     }
   }
+  const ficus = art('indoor ficus', 512, 512, () => {})
   function plant(x, y, z, r) {
     C(x, y + 0.299, z, r, 0.598, '#372e28', r * 0.72, 16)
     S(x, y, z, 2.4, 2.4)
     for (let i = 0; i < 6; i++) {
-      const u = x + Math.sin(i * 3.9) * r * 0.58,
-        v = z + Math.cos(i * 3.9) * r * 0.58
-      R([x, y + 0.45, z], [u, y + 1.84, v], 0.022, '#503824')
-      for (let j = 0; j < 9; j++) {
-        let a = random() * 6.28
-        add(
-          new T.IcosahedronGeometry(0.2 + random() * 0.08, 0).scale(0.61, 1.32, 0.56),
-          u + 0.168 * Math.cos(a),
-          y + 1.23 + random() * 0.92,
-          v + 0.173 * Math.sin(a),
-          random(),
-          a,
-          0.52,
-          ['#3c562c', '#506d34', '#789553'][j % 3],
+      const a = i * 1.047 + 0.3,
+        u = x + Math.sin(a) * r * 0.52,
+        v = z + Math.cos(a) * r * 0.52,
+        h = y + 1.38 + (i % 3) * 0.26
+      R([x, y + 0.45, z], [u, h, v], 0.022, '#503824')
+      const size = 0.78 + (i % 2) * 0.16
+      for (let c = 0; c < 2; c++)
+        P(
+          u,
+          h + 0.1,
+          v,
+          size,
+          size,
+          ficus,
+          a + c * q,
+          ['#c0d4a4', '#a8c290', '#d2e0b8'][(i + c) % 3],
+          c ? 0.3 : -0.25,
+          0,
+          3,
         )
-      }
     }
   }
   function gallery() {

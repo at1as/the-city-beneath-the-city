@@ -143,27 +143,43 @@ export function victoriaLeg({
     'robert bourassa',
     (g) => {
       g.drawImage(sky.image, 0, 0, 1024, 512)
+      // Layered downtown towers with recessed spandrels and soft sky reflection.
+      const tones = ['#b5b3ac', '#8f9ba3', '#c2bcb2', '#7c8b96', '#aea89e', '#96a2a9', '#bbb6ad']
       for (let j = 0; j < 7; j++) {
-        const x = j * 168 - 24,
-          y = [0, 124, 177, 49, 7, 100, 32][j]
-        g.rectFill(j % 2 ? '#bfbbb2' : '#c7ced1', x, y, 161, 472)
-        for (let i = y + 11; i < 432; i += 33) {
-          g.rectFill(j % 2 ? '#6f818b' : '#98acb7', x + 4, i, 152, 22)
-          for (let c = 0; c < 8; c++) g.rectFill('#d1d2c9', x + c * 19 + 3, i, 3, 24)
+        const x = j * 164 - 20,
+          y = [0, 96, 152, 34, 12, 82, 26][j],
+          w = 158
+        g.rectFill(tones[j], x, y, w, 478)
+        const shade = g.createLinearGradient(x, y, x + w, y)
+        shade.addColorStop(0, '#ffffff22')
+        shade.addColorStop(0.7, '#00000000')
+        shade.addColorStop(1, '#1d242b2e')
+        g.rectFill(shade, x, y, w, 478)
+        for (let i = y + 12; i < 428; i += 28) {
+          g.rectFill(j % 2 ? '#596d79' : '#7b92a1', x + 6, i, w - 12, 18)
+          g.rectFill('#d6e5ee38', x + 6, i, w - 12, 5)
+          for (let c = 0; c < 8; c++) g.rectFill('#3c464f55', x + c * 19 + 6, i, 2, 19)
         }
       }
-      g.rectFill('#a3a6a5', 0, 438, 1024, 74)
-      g.rectFill('#d5d5d0', 0, 429, 1024, 10)
-      for (let i = 0; i < 11; i++) {
-        const x = i * 103
-        g.rectFill('#41454b', x, 328, 5, 116)
-        for (let j = 0; j < 18; j++)
-          g.disc(
-            x + 28 * Math.cos(j * 5.1),
-            310 + 42 * Math.sin(j * 13),
-            13 + (j % 9),
-            j % 3 ? '#777854' : '#9a995c',
-          )
+      g.rectFill('#969998', 0, 438, 1024, 74)
+      g.rectFill('#cecec9', 0, 429, 1024, 10)
+      // Organic street trees with branching silhouettes and shaded leaf clusters.
+      let seed = 7109
+      const r = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
+      const greens = ['#3b5130', '#4f6b3c', '#688248', '#2d4026', '#7d9254']
+      for (let i = 0; i < 8; i++) {
+        const x = 44 + i * 128 + (r() - 0.5) * 18,
+          topY = 278 + (r() - 0.5) * 32
+        g.line(x, 436, x + (r() - 0.5) * 6, topY + 45, '#463b32', 7)
+        for (const side of [-1, 1]) g.line(x, topY + 62, x + side * 26, topY + 26, '#463b32', 3)
+        for (let j = 0; j < 65; j++) {
+          const rad = Math.sqrt(r()) * 56,
+            ang = r() * 6.28
+          const lx = x + Math.cos(ang) * rad * 1.15,
+            ly = topY + 24 + Math.sin(ang) * rad * 0.85
+          const col = greens[ly > topY + 34 ? (j % 2 ? 0 : 3) : 1 + (j % 4)]
+          g.disc(lx, ly, 4 + r() * 7, col)
+        }
       }
       grain(g, 15)
     },
@@ -436,10 +452,34 @@ export function victoriaLeg({
         b(0, H - 0.249, 0.059, u * 0.737, 0.041, 0.081, light, true)
         b(0, H - 0.178, 0.024, u, 0.021, 0.028, steel)
         l.g(0, H - 0.267, 0.132, u * 1.23, 1.175, '#b4afa3')
+        p(0, H * 0.5, 0.008, u, H, concrete, '#dedbd4')
         p(0, H * 0.5, 0.044, u + 0.195, H - 0.356, wash, '#736e69', 1)
+        // Brushed stainless luggage rub-rail and vertical architectural expansion joints.
+        b(0, 0.88, 0.024, u, 0.078, 0.036, '#9da1a2')
+        b(0, 0.88, 0.043, u, 0.024, 0.012, '#626668')
+        b(u * 0.5 - 0.01, H * 0.5, 0.016, 0.016, H - 0.22, 0.022, '#928e88')
         if (i === 1 && side === 1) {
           b(-u * 0.35, 0.268, 0.014, 0.134, 0.123, 0.039, '#929090')
           C(...pos(-u * 0.217, H - 0.414, 0.076), 0.076, 0.121, '#a64035')
+        }
+        // Recessed red fire-extinguisher cabinet & alarm pull cleanly above the rub-rail.
+        if (k === 'crossing' && i % 5 === 2 && side < 0 && u > 2.2) {
+          b(0.15, 1.46, 0.032, 0.58, 0.92, 0.065, '#8e2824')
+          b(0.15, 1.46, 0.068, 0.46, 0.78, 0.018, '#282c31')
+          p(0.15, 1.5, 0.081, 0.36, 0.58, glass, '#a4b7be', 2)
+          b(0.35, 1.46, 0.082, 0.024, 0.11, 0.026, steel)
+          b(-0.46, 1.38, 0.034, 0.12, 0.16, 0.055, '#b82925')
+          b(-0.46, 1.36, 0.064, 0.072, 0.052, 0.02, light)
+        }
+        // Wall-mounted illuminated green SORTIE exit sign in long tunnel bays.
+        if (k === 'crossing' && i % 4 === 1 && side > 0 && u > 2.2) {
+          b(0, H - 0.56, 0.042, 0.46, 0.22, 0.07, '#222628')
+          p(0, H - 0.56, 0.081, 0.41, 0.17, lettering('SORTIE  →', '#1d7e4e', '#f5fff8', 112, 'bold @ Arial'))
+        }
+        // Subtle corridor wayfinding wall plaque.
+        if (k === 'crossing' && i === 3 && side > 0 && u > 2.2) {
+          b(0, 1.62, 0.026, 1.18, 0.28, 0.038, '#2c3035')
+          p(0, 1.62, 0.048, 1.12, 0.23, lettering('RÉSO  ·  OACI  ↔  BONAVENTURE', '#2c3035', light, 56))
         }
       } else {
         p(0, H * 0.5, 0.021, u + 0.155, H, wash, '#cecabf', 1)
@@ -884,7 +924,7 @@ export function victoriaLeg({
       lettering('PLACE BONAVENTURE', light, ink, 95),
       angle(tunnel) + pi,
     )
-    p(0, 2.591, 0.264, 3.418, 0.335, lettering('↑    Place de la Cité internationale', ink, light, 99))
+    p(0, 2.591, 0.264, 3.22, 0.31, lettering('↑    Place de la Cité internationale', ink, light, 78))
     // At the head of the stair the strip window looks straight out over the flight.
     const bottom = of('lowerStair')[1]
     const head = at(bottom, 2.4)
