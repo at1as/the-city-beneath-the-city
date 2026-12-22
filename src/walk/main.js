@@ -18,7 +18,7 @@ import {
 } from './game.js'
 import stationUrl from './concourse.webp'
 import merchUrl from './displays.webp'
-import { setupRenderer } from './engine.js'
+import { createRenderer, setupRenderer } from './engine.js'
 import { world } from './world.js'
 import { itinerary, nearest, move, stepHeight } from './navigation.js'
 import {
@@ -978,8 +978,8 @@ soundBtn.onclick = () => {
 function wakeAudio() {
   if (!sound.muted && !sound.unlocked) sound.unlock()
 }
-window.addEventListener('pointerdown', wakeAudio, { passive: true })
 document.addEventListener('keydown', (e) => {
+  if ($('#loading')) return
   const key = e.key.toLowerCase()
   if (e.metaKey || e.ctrlKey || e.altKey) return
   wakeAudio()
@@ -1075,13 +1075,48 @@ stick.onlostpointercapture = () => {
   stick.firstChild.style.transform = 'none'
 }
 const held = (...names) => Number(names.some((k) => keys.has(k)))
+function showLaunchHelp(title, advice) {
+  const loading = $('#loading')
+  for (const el of document.body.children) {
+    if (el !== loading) el.inert = true
+  }
+  $('#loading span').hidden = true
+  $('.loadKeys').remove()
+  $('#launchTitle').textContent = title
+  $('#launchAdvice').textContent = advice
+  $('#retry').onclick = () => location.reload()
+  if (window.self !== window.top) {
+    $('#openGame').href = location.href
+    $('#openGame').hidden = false
+  }
+  $('#launchHelp').hidden = false
+  $('#launchTitle').focus()
+}
+
 export async function boot() {
+  // Check the actual game canvas before downloading textures and the crowd.
+  let renderer
+  try {
+    renderer = createRenderer(canvas)
+  } catch (error) {
+    console.error(error)
+    showLaunchHelp(
+      'This walk needs WebGL 2',
+      'Your browser couldn’t start 3D graphics. Enable hardware acceleration or try a different browser or device.',
+    )
+    return
+  }
   const status = $('#loading span')
   const atlas = new Image(),
     stationAtlas = new Image()
   stationAtlas.src = stationUrl
   atlas.src = merchUrl
-  const crowdPromise = loadCrowd(!crowdInlined)
+  // The hosted crowd is optional. Handle failures even while core assets load.
+  const crowdPromise = loadCrowd(!crowdInlined).catch((error) => {
+    if (crowdInlined) throw error
+    console.error('Crowd load failed:', error)
+    return null
+  })
   const coreReady = Promise.all([
     loadFinishes(),
     document.fonts.ready,
@@ -1095,13 +1130,13 @@ export async function boot() {
     await coreReady
   }
   if (status) status.textContent = 'Building the walk…'
-  const { scene, camera, draw, resize } = setupRenderer(canvas),
+  const { scene, camera, draw, resize } = setupRenderer(renderer),
     animate = world(scene, atlas, stationAtlas, crowd),
     floorArrow = createFloorArrow(scene)
   if (!crowdInlined) {
     crowdPromise
-      .then((loaded) => animate.attachCrowd(loaded))
-      .catch((err) => console.error('Crowd load failed:', err))
+      .then((loaded) => loaded && animate.attachCrowd(loaded))
+      .catch((err) => console.error('Could not add pedestrians:', err))
   }
   let last = performance.now(),
     clock = 0,
@@ -1289,8 +1324,14 @@ export async function boot() {
   }
   frame(last)
   $('#loading').remove()
+  window.addEventListener('pointerdown', wakeAudio, { passive: true })
 }
 boot().catch((err) => {
-  $('#loading span').textContent = 'Unable to start the walk. ' + err.message
+  showLaunchHelp(
+    'The walk couldn’t load',
+    location.protocol === 'file:'
+      ? 'Try reopening the downloaded file. If this keeps happening, download a fresh copy.'
+      : 'Check your connection and try again. If this keeps happening, reload the page in another browser.',
+  )
   console.error(err)
 })

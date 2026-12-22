@@ -56,11 +56,18 @@
       <strong>The City Beneath the City</strong>
       <span>Building the walk…</span>
       <div class="loadKeys">
+        <span class="touchTip">Use the joystick to walk. Drag the scene to look around.</span>
         <span><kbd>WASD</kbd> Walk</span>
         <span><kbd>Drag</kbd> Look</span>
         <span><kbd>M</kbd> Map</span>
         <span><kbd>Shift</kbd> Speed</span>
       </div>
+      <section id="launchHelp" hidden aria-labelledby="launchTitle">
+        <h2 id="launchTitle" tabindex="-1"></h2>
+        <p id="launchAdvice"></p>
+        <button id="retry" class="primaryBtn">Try again</button>
+        <a id="openGame" hidden target="_blank" rel="noopener">Open in a new tab ↗</a>
+      </section>
     </div>
     <header>
       <div id="here">
@@ -184,6 +191,10 @@
         </p>
         <hr />
         <div class="aboutControls">
+          <span class="touchTip">
+            Move with the joystick and drag the scene to look around. Tap the map to expand it,
+            <strong>Walk</strong> to follow the route, or <strong>1×</strong> to change speed.
+          </span>
           <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Walk &amp; turn</span>
           <span><kbd>Drag</kbd> Look around</span>
           <span><kbd>M</kbd> Network &amp; leg map</span>
@@ -196,6 +207,7 @@
         <div class="aboutFoot">
           <button id="aboutClose" class="pill">Close</button>
           <span class="aboutLinks">
+            <a href="./THIRD-PARTY-NOTICES.txt" download>Licences ↓</a>
             <a href="https://www.jasonwillems.com/sites" target="_blank" rel="noopener"
               >More by Jason Willems ↗</a
             >

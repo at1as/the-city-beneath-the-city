@@ -38,7 +38,7 @@ jobs:
       # Keep the standalone download and route exports out of the public index.
       - run: |
           mkdir site
-          cp -R dist/index.html dist/assets dist/cover.jpg dist/sitemap.xml site/
+          cp -R dist/index.html dist/assets dist/cover.jpg dist/sitemap.xml dist/THIRD-PARTY-NOTICES.txt site/
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
           path: site

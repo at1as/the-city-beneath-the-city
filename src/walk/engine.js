@@ -239,14 +239,17 @@ export function stage(scene) {
   return { box, plane, glow, shade, pole, rod, add, finish, materials }
 }
 
-// Low-resolution mirrored pass, with a rough terrazzo surface to break up the reflection.
-export function setupRenderer(canvas) {
-  const renderer = new T.WebGLRenderer({
+export function createRenderer(canvas) {
+  return new T.WebGLRenderer({
     canvas,
     antialias: true,
     alpha: false,
     powerPreference: 'high-performance',
   })
+}
+
+// Low-resolution mirrored pass, with a rough terrazzo surface to break up the reflection.
+export function setupRenderer(renderer) {
   const scene = new T.Scene(),
     camera = new T.PerspectiveCamera(68, 1, 0.035, 230)
   camera.rotation.order = 'YXZ'

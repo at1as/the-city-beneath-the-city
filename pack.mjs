@@ -33,11 +33,11 @@ html = html
     /<script type="module".*?<\/script>/,
     () => '<script type="module">' + js.replaceAll('</script', '<\\/script') + '</script>',
   )
-const licenses = await Promise.all(
-  ['three', '@fontsource/anton', '@fontsource/dm-sans', '@fontsource/ibm-plex-mono'].map(
-    async (pkg) => pkg + '\n' + (await readFile('node_modules/' + pkg + '/LICENSE', 'utf8')),
-  ),
-)
-html += '\n<!--\n' + licenses.join('\n').replaceAll('--', '–') + '\n-->\n'
+// Keep the full notices accessible from About even on a disconnected machine.
+const notices = 'THIRD-PARTY-NOTICES.txt'
+const download = await resource(notices, 'text/plain;charset=utf-8')
+const link = `href="./${notices}" download`
+if (!html.includes(link)) throw new Error('Missing licence link in the game')
+html = html.replace(link, `href="${download}" download="${notices}"`)
 await writeFile('dist/The City Beneath the City.html', html)
 console.log('Standalone game built.')

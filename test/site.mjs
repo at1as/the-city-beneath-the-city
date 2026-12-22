@@ -11,14 +11,32 @@ const index = readFileSync('dist/index.html', 'utf8')
 assert.ok(index.includes(`data-site="${home}"`), 'Build with PAGES_URL=' + home + ' first')
 const offline = readFileSync('dist/The City Beneath the City.html', 'utf8')
 assert.doesNotMatch(offline, /googletagmanager|data-measurement-id|G-Q5N6H3PVG2/)
-const files = new Set(['cover.jpg', ...readdirSync('dist/assets').map(file => 'assets/' + file)])
+const notices = 'THIRD-PARTY-NOTICES.txt'
+const text = readFileSync('public/' + notices, 'utf8')
+assert.equal(readFileSync('dist/' + notices, 'utf8'), text)
+const embedded = offline.match(/href="data:text\/plain;charset=utf-8;base64,([^"]+)" download="THIRD-PARTY-NOTICES.txt"/)
+assert.ok(embedded, 'Missing offline licence download')
+assert.equal(Buffer.from(embedded[1], 'base64').toString(), text)
+const files = new Set([notices, 'cover.jpg', ...readdirSync('dist/assets').map(file => 'assets/' + file)])
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 
-async function visit(url, tracked, { play = false, js = true } = {}) {
+async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = false, missing = false } = {}) {
   const page = await browser.newPage({
-    viewport: { width: js ? 900 : 390, height: 680 },
+    viewport: { width: phone || (js ? 900 : 390), height: phone === 390 ? 844 : 680 },
+    isMobile: !!phone, hasTouch: !!phone,
     javaScriptEnabled: js, serviceWorkers: 'block',
   })
+  if (noGL) {
+    await page.addInitScript(() => {
+      if (sessionStorage.getItem('retried')) return
+      sessionStorage.setItem('retried', '1')
+      const get = HTMLCanvasElement.prototype.getContext
+      HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+        return type === 'webgl2' ? null : get.call(this, type, ...args)
+      }
+    })
+  }
+  const assets = []
   const root = new URL('.', url).href
   const external = []
   const errors = []
@@ -31,16 +49,51 @@ async function visit(url, tracked, { play = false, js = true } = {}) {
     const name = request.slice(root.length)
     if (request.startsWith(root) && files.has(name)) {
       // The isolation checks only need the head, not a second WebGL scene.
-      if (!play && name.endsWith('.js')) return route.fulfill({ body: '', contentType: 'text/javascript' })
+      if (missing && name.endsWith('.webp')) return route.abort()
+      if (!play && !missing && name.endsWith('.js')) return route.fulfill({ body: '', contentType: 'text/javascript' })
+      assets.push(name)
       return route.fulfill({ path: 'dist/' + name })
     }
     external.push(request)
     return route.abort()
   })
   await page.goto(url, { timeout: 90000 })
-  if (play) {
-    await page.locator('#loading').waitFor({ state: 'detached', timeout: 90000 })
+  if (missing) {
+    await page.waitForSelector('#launchHelp')
+    assert.match(await page.textContent('#launchAdvice'), /connection/)
+    assert.ok(await page.isVisible('#retry'))
+  }
+  if (noGL) {
+    await page.waitForSelector('#launchHelp')
+    assert.match(await page.textContent('#launchTitle'), /WebGL 2/)
+    assert.equal(await page.isVisible('#openGame'), false)
+    assert.equal(assets.some(name => /\.(bin|webp)$/.test(name)), false)
+    await page.keyboard.press('m')
+    assert.equal(await page.isVisible('dialog'), false)
+    await Promise.all([page.waitForEvent('load'), page.tap('#retry')])
+    assert.equal(page.url(), url)
+  }
+  if (play) await page.locator('#loading').waitFor({ state: 'detached', timeout: 90000 })
+  if (phone) {
+    const start = page.locator('#introStart')
+    assert.ok(await start.isVisible())
+    assert.equal(await page.isVisible('#stick'), false)
+    // Hit-test the original overlap rather than triggering a synthetic click.
+    const hit = await start.evaluate(button => {
+      const rect = button.getBoundingClientRect()
+      const x = rect.left + rect.width / 2
+      const y = rect.top + rect.height / 2
+      return { x, y, id: document.elementFromPoint(x, y)?.id }
+    })
+    assert.equal(hit.id, 'introStart')
+    await page.touchscreen.tap(hit.x, hit.y)
+    await page.waitForSelector('#introCard', { state: 'hidden' })
+    assert.ok(await page.isVisible('#stick'))
+  } else if (play) {
     await page.click('#info')
+    const link = page.locator('.aboutLinks a[download]')
+    assert.equal(await link.getAttribute('href'), './' + notices)
+    assert.equal(await link.evaluate(async a => (await fetch(a.href)).text()), text)
     await page.click('#aboutClose')
     await page.click('#introGuided')
     assert.equal(await page.textContent('#modeLabel'), 'Guided')
@@ -73,12 +126,16 @@ async function visit(url, tracked, { play = false, js = true } = {}) {
 
 try {
   await visit(home, true, { play: true })
+  await visit('http://localhost:4173/', false, { missing: true })
+  await visit('http://localhost:4173/', false, { play: true, phone: 375 })
+  await visit('http://localhost:4173/', false, { play: true, phone: 390, noGL: true })
   await visit(home + '?walk=eaton-chinatown&at=2197', true)
   await visit(home + 'index.html', true)
   await visit(home, false, { js: false })
   await visit('http://localhost:4173/', false)
   await visit('https://games.jasonwillems.com/', false)
   await visit(new URL('/different-project/', home).href, false)
+  console.log('PASS touch Start at 375 and 390 px, WebGL fallback and retry, hosted and offline licences')
   console.log('PASS hosted GA4, blocked analytics, preview, no-JS fallback and offline isolation')
 } finally {
   await browser.close()

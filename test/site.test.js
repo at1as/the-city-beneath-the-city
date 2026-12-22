@@ -69,3 +69,22 @@ test('only authorized HTTPS hosts get the GA4 loader', () => {
     assert.throws(() => generate(invalid), /PAGES_URL/)
   }
 })
+
+test('distribution notices match shipped packages and the bundled fflate version', () => {
+  const read = path => readFileSync(new URL('../' + path, import.meta.url), 'utf8')
+  const notices = read('public/THIRD-PARTY-NOTICES.txt')
+  const { dependencies } = JSON.parse(read('package.json'))
+  for (const name of Object.keys(dependencies)) {
+    const dir = 'node_modules/' + name
+    const { version } = JSON.parse(read(dir + '/package.json'))
+    assert.ok(notices.includes(name + ' ' + version), 'Update notices for ' + name + ' ' + version)
+    assert.ok(notices.includes(read(dir + '/LICENSE').trim()), 'Missing full licence for ' + name)
+  }
+  const fflate = read('node_modules/three/examples/jsm/libs/fflate.module.js')
+  const [, version] = fflate.match(/^version ([\d.]+)$/m)
+  assert.ok(notices.includes('fflate ' + version))
+  // Both projects use the same MIT grant, wrapped at different columns.
+  const grant = read('node_modules/three/LICENSE').split('Permission is hereby')[1]
+  const credit = 'Copyright (c) 2023 Arjun Barrett Permission is hereby'
+  assert.ok(notices.replace(/\s+/g, ' ').includes(credit + grant.trimEnd().replace(/\s+/g, ' ')))
+})
