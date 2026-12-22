@@ -7,12 +7,33 @@
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#10161a" />
+    <meta
+      name="description"
+      content="Walk 2.3 km through a continuous 1:1 reconstruction of Montréal’s underground city (RÉSO), from Centre Eaton to Complexe Desjardins and Chinatown."
+    />
+    <meta property="og:title" content="The City Beneath the City · RÉSO Montréal" />
+    <meta
+      property="og:description"
+      content="A 1:1 first-person reconstruction of Montréal’s underground city across eight interconnected buildings. Can you get from X to Y using only the real signs?"
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
     <title>RÉSO Montréal · The City Beneath the City</title>
     <link rel="icon" href="./metro.svg" />
   </head>
   <body>
     <canvas id="view" aria-label="Walk through Montréal’s underground city"></canvas>
-    <div id="loading"><strong>RÉSO</strong> MONTRÉAL <span>Building the walk…</span></div>
+    <div id="loading">
+      <small>MONTRÉAL · 1:1 UNDERGROUND CITY</small>
+      <strong>The City Beneath the City</strong>
+      <span>Building the walk…</span>
+      <div class="loadKeys">
+        <span><kbd>WASD</kbd> Walk</span>
+        <span><kbd>Drag</kbd> Look</span>
+        <span><kbd>M</kbd> Map</span>
+        <span><kbd>Shift</kbd> Speed</span>
+      </div>
+    </div>
     <header>
       <div id="here">
         <span class="tag"><i></i>RÉSO <b>MONTRÉAL</b></span>
@@ -48,13 +69,33 @@
             <path class="off" d="m16 9 6 6m0-6-6 6" />
           </svg>
         </button>
+        <button id="info" title="About (?)" aria-label="About this project" aria-haspopup="dialog">
+          i
+        </button>
         <button id="hide" title="Hide controls (H)" aria-label="Hide controls">
           <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" /></svg>
         </button>
       </div>
     </header>
     <footer>
+      <div id="landmarkToast" hidden role="status"></div>
       <div id="bumpToast" hidden role="status"></div>
+      <div id="introCard" hidden role="region" aria-label="Start exploring">
+        <div class="introHead">
+          <span class="tag"><i></i>RÉSO <b>MONTRÉAL</b></span>
+          <button id="introClose" class="iconX" aria-label="Dismiss">×</button>
+        </div>
+        <h2>The City Beneath the City</h2>
+        <p>
+          1:1 underground Montréal — 2.3 km across eight buildings. Can you get from
+          <strong>Centre Eaton</strong> to <strong>Gare Centrale</strong> using only the real signs?
+        </p>
+        <div class="introActions">
+          <button id="introStart" class="primaryBtn">Start · 594 m</button>
+          <button id="introGuided" class="pill">Guided tour</button>
+          <button id="introPick" class="pill">Modes &amp; routes</button>
+        </div>
+      </div>
       <div id="hintToast" hidden role="status">
         <span id="hintToastMsg">Need a hint?</span>
         <button id="toastHint" class="pill primary">Hint</button>
@@ -95,6 +136,59 @@
       <div id="options" hidden></div>
       <div id="modeMenu" hidden role="menu" aria-label="Mode and route selector"></div>
     </footer>
+    <section id="aboutModal" hidden role="dialog" aria-modal="true" aria-label="About The City Beneath the City">
+      <div class="aboutCard">
+        <div class="welcomeHead">
+          <span class="tag"><i></i>MONTRÉAL <b>· RÉSO</b></span>
+          <button id="aboutCloseTop" class="iconX" aria-label="Close">×</button>
+        </div>
+        <h2>The City Beneath the City</h2>
+        <p>
+          Inspired by dense, interconnected urban labyrinths like Kowloon Walled City, this is a
+          continuous 1:1 first-person reconstruction of Montréal’s underground city — 2.3 km across
+          eight buildings, from Centre Eaton to Complexe Desjardins and out onto Rue Saint-Urbain
+          into Chinatown.
+        </p>
+        <p>
+          Built from Ville de Montréal Géobase survey nodes, STM neighbourhood maps, building floor
+          plans, Street View, and walking footage. Read the overhead signs, check the map, or test
+          yourself in Timed and No-touch trials.
+        </p>
+        <hr />
+        <div class="aboutControls">
+          <span><kbd>WASD</kbd> / <kbd>Arrows</kbd> Walk &amp; turn</span>
+          <span><kbd>Drag</kbd> Look around</span>
+          <span><kbd>M</kbd> Network &amp; leg map</span>
+          <span><kbd>G</kbd> Mode &amp; route menu</span>
+          <span><kbd>I</kbd> Hint</span>
+          <span><kbd>Shift</kbd> Speed (1×/4×/12×)</span>
+          <span><kbd>Space</kbd> Auto-walk</span>
+          <span><kbd>U</kbd> Sound · <kbd>H</kbd> Hide UI</span>
+        </div>
+        <div class="aboutFoot">
+          <button id="aboutClose" class="pill">Close</button>
+          <span class="aboutLinks">
+            <a href="https://www.jasonwillems.com/sites" target="_blank" rel="noopener"
+              >More by Jason Willems ↗</a
+            >
+            <a
+              href="https://x.com/jasonwillems"
+              target="_blank"
+              rel="noopener"
+              title="Jason Willems on X (Twitter)"
+              >@jasonwillems ↗</a
+            >
+            <a
+              href="https://github.com/at1as/the-city-beneath-the-city"
+              target="_blank"
+              rel="noopener"
+              title="Source on GitHub"
+              >GitHub ↗</a
+            >
+          </span>
+        </div>
+      </div>
+    </section>
     <section id="welcome" hidden aria-label="Choose mode and route">
       <div class="welcomeCard">
         <div class="welcomeHead">

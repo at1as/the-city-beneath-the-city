@@ -80,9 +80,34 @@ let mode = 'explore',
   runDone = false,
   toastDismissed = false,
   mapRouteReveal = false,
-  suppressArrival = false
+  suppressArrival = false,
+  activeRouteId = CHALLENGES[0].id,
+  lastLandmarkZone = '',
+  landmarkToastLeft = 0
 const isManualMode = () => mode !== 'guided'
 const modeMeta = (id = mode) => MODES.find((m) => m.id === id) ?? MODES[0]
+function loadProgress() {
+  try {
+    return JSON.parse(localStorage.getItem('resoProgress') || '{}')
+  } catch {
+    return {}
+  }
+}
+const progress = loadProgress()
+function saveCompletion(routeId, sec, clean) {
+  if (!routeId) return
+  const prev = progress[routeId]
+  progress[routeId] = {
+    best: prev?.best ? Math.min(prev.best, Math.round(sec)) : Math.round(sec),
+    clean: Boolean(prev?.clean || clean),
+  }
+  try {
+    localStorage.setItem('resoProgress', JSON.stringify(progress))
+  } catch {
+    // Storage may be blocked in sandboxed iframes.
+  }
+  renderChallengeList()
+}
 let joyX = 0,
   joyY = 0,
   dirty = false
@@ -300,6 +325,9 @@ function resetRun(fromName) {
   runDone = false
   toastDismissed = false
   mapRouteReveal = false
+  lastLandmarkZone = nearest(pos).edge.section.name
+  landmarkToastLeft = 0
+  $('#landmarkToast').hidden = true
   $('#bumpToast').hidden = true
   $('#hintToast').hidden = true
   $('#hintCard').hidden = true
@@ -329,8 +357,10 @@ function setMode(next) {
 }
 function dismissWelcome() {
   if (!$('#welcome').hidden) $('#welcome').hidden = true
+  if (!$('#introCard').hidden) $('#introCard').hidden = true
 }
 function launchRoute(c, chosenMode = mode) {
+  activeRouteId = c.id
   mode = chosenMode
   dismissWelcome()
   closeMenus()
@@ -380,6 +410,7 @@ function showArrival() {
   runDone = true
   playing = false
   sound.chime()
+  if (isManualMode()) saveCompletion(activeRouteId, runTime, mode === 'notouch' && runBumps === 0)
   let rank = 'Reached'
   if (mode === 'guided') rank = 'Guided'
   else if (mode === 'notouch') rank = runBumps === 0 ? 'Clean run' : runBumps + ' bumps'
@@ -737,6 +768,32 @@ function openMap(revealRoute = false) {
 }
 buildMap(jump)
 // Populate modes and curated routes in the setup card.
+function renderChallengeList() {
+  const list = $('#challengeList')
+  list.replaceChildren()
+  CHALLENGES.forEach((c, i) => {
+    const b = document.createElement('button')
+    if (i === activeChallengeIdx) b.className = 'selected'
+    const done = progress[c.id]
+    const pill = done
+      ? '✓ ' + formatClock(done.best) + (done.clean ? ' · Clean' : '')
+      : distance(challengeLength(c))
+    b.innerHTML =
+      '<strong>' +
+      c.title +
+      '</strong><span>' +
+      c.blurb +
+      '</span><small>' +
+      pill +
+      '</small>'
+    b.onclick = () => {
+      activeChallengeIdx = i
+      for (const [j, el] of [...list.children].entries()) el.classList.toggle('selected', j === i)
+      startChallenge(i, mode)
+    }
+    list.append(b)
+  })
+}
 {
   const grid = $('#modeGrid')
   for (const m of MODES) {
@@ -747,25 +804,7 @@ buildMap(jump)
     b.onclick = () => setMode(m.id)
     grid.append(b)
   }
-  const list = $('#challengeList')
-  CHALLENGES.forEach((c, i) => {
-    const b = document.createElement('button')
-    if (i === activeChallengeIdx) b.className = 'selected'
-    b.innerHTML =
-      '<strong>' +
-      c.title +
-      '</strong><span>' +
-      c.blurb +
-      '</span><small>' +
-      distance(challengeLength(c)) +
-      '</small>'
-    b.onclick = () => {
-      activeChallengeIdx = i
-      for (const [j, el] of [...list.children].entries()) el.classList.toggle('selected', j === i)
-      startChallenge(i, mode)
-    }
-    list.append(b)
-  })
+  renderChallengeList()
 }
 function openModeMenu() {
   options.hidden = true
@@ -817,6 +856,36 @@ function openModeMenu() {
 $('#shuffleBtn').onclick = () => startRandom(mode)
 $('#startRun').onclick = () => startChallenge(activeChallengeIdx, mode)
 $('#welcomeClose').onclick = dismissWelcome
+$('#introStart').onclick = () => {
+  dismissWelcome()
+  wakeAudio()
+}
+$('#introGuided').onclick = () => {
+  dismissWelcome()
+  wakeAudio()
+  setMode('guided')
+  playing = true
+  refresh()
+}
+$('#introPick').onclick = () => {
+  $('#introCard').hidden = true
+  syncModeGrid()
+  renderChallengeList()
+  $('#welcome').hidden = false
+}
+$('#introClose').onclick = dismissWelcome
+const aboutModal = $('#aboutModal')
+function toggleAbout(open = aboutModal.hidden) {
+  closeMenus()
+  aboutModal.hidden = !open
+  if (open) keys.clear()
+}
+$('#info').onclick = () => toggleAbout(true)
+$('#aboutClose').onclick = () => toggleAbout(false)
+$('#aboutCloseTop').onclick = () => toggleAbout(false)
+aboutModal.onclick = (e) => {
+  if (e.target === aboutModal) toggleAbout(false)
+}
 $('#modeBtn').onclick = openModeMenu
 $('#hintBtn').onclick = openHintCard
 $('#toastHint').onclick = openHintCard
@@ -914,6 +983,14 @@ document.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase()
   if (e.metaKey || e.ctrlKey || e.altKey) return
   wakeAudio()
+  if (key === '?' && !e.repeat && !dialog.open) {
+    toggleAbout()
+    return
+  }
+  if (!aboutModal.hidden) {
+    if (key === 'escape') toggleAbout(false)
+    return
+  }
   if (key === 'u' && !e.repeat) {
     sound.toggle()
     syncSoundBtn()
@@ -951,6 +1028,7 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault()
     if (!e.repeat) toggle()
   }
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) e.preventDefault()
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key)) {
     dismissWelcome()
     $('#arrival').hidden = true
@@ -964,6 +1042,7 @@ window.addEventListener('blur', () => {
   joyX = joyY = 0
 })
 canvas.onpointerdown = (e) => {
+  window.focus()
   closeMenus()
   dismissWelcome()
   drag = { x: e.clientX, y: e.clientY }
@@ -1059,15 +1138,16 @@ export async function boot() {
     else if (entry === 'guy-favreau') jump(armes, 'guy')
     setMode('guided')
   } else {
-    // Default launch at Centre Eaton with the mode & route picker.
+    // Default launch at Centre Eaton with unobstructed intro card over live 3D concourse.
     const c = CHALLENGES[0]
+    activeRouteId = c.id
     jump(c.from, c.detail)
     goal = goals[c.goalIndex]
     route()
     ;[yaw, pitch] = lookAhead()
     resetRun(c.from.mark)
     setMode('explore')
-    $('#welcome').hidden = false
+    $('#introCard').hidden = false
   }
   refresh()
   let cameraOffset = 0,
@@ -1076,7 +1156,7 @@ export async function boot() {
   function frame(now) {
     const dt = clamp((now - last) / 1000, 0, 0.2)
     last = now
-    if (!dialog.open) {
+    if (!dialog.open && aboutModal.hidden) {
       clock += dt * (playing ? speed : 1)
       const fw = held('w', 'arrowup') - held('s', 'arrowdown') + joyY,
         rt = held('d') - held('a') + joyX
@@ -1136,10 +1216,24 @@ export async function boot() {
         bumpToastLeft = Math.max(0, bumpToastLeft - dt)
         if (bumpToastLeft === 0) $('#bumpToast').hidden = true
       }
-      const activePlay = $('#welcome').hidden && $('#arrival').hidden
+      if (landmarkToastLeft > 0) {
+        landmarkToastLeft = Math.max(0, landmarkToastLeft - dt)
+        if (landmarkToastLeft === 0) $('#landmarkToast').hidden = true
+      }
+      const activePlay = $('#welcome').hidden && $('#introCard').hidden && $('#arrival').hidden
       if (activePlay && !runDone) {
         if (isManualMode()) {
           runTime += dt
+          const zoneName = nearest(pos).edge.section.name
+          if (zoneName && zoneName !== lastLandmarkZone) {
+            lastLandmarkZone = zoneName
+            if (runWalked > 18 && zoneName !== goal.name) {
+              const lt = $('#landmarkToast')
+              lt.textContent = 'Entered ' + zoneName
+              lt.hidden = false
+              landmarkToastLeft = 3.2
+            }
+          }
           const rem = Math.max(0, trip.length - s)
           if (rem < runBestDist - 3) {
             runBestDist = rem

@@ -329,17 +329,17 @@ export function createSound() {
       filt.type = 'bandpass'
       filt.frequency.value = (stair ? 1620 : 1280) * jitter
       filt.Q.value = 1.4
-      amp.gain.setValueAtTime(0.055 * scale, t)
+      amp.gain.setValueAtTime(0.092 * scale, t)
     } else if (surface === 'carpet') {
       filt.type = 'lowpass'
       filt.frequency.value = 460 * jitter
-      amp.gain.setValueAtTime(0.048 * scale, t)
+      amp.gain.setValueAtTime(0.078 * scale, t)
     } else {
       // Polished terrazzo / stone concourse heel tap.
       filt.type = 'bandpass'
       filt.frequency.value = (stair ? 2150 : 1780) * jitter
       filt.Q.value = 2.1
-      amp.gain.setValueAtTime(0.046 * scale, t)
+      amp.gain.setValueAtTime(0.082 * scale, t)
     }
     amp.gain.exponentialRampToValueAtTime(0.0001, t + dur)
     src.connect(filt).connect(amp).connect(master)
@@ -357,7 +357,7 @@ export function createSound() {
     const baseHz = surface === 'carpet' ? 82 : surface === 'paver' ? 112 : stair ? 148 : 126
     thud.frequency.setValueAtTime(baseHz * jitter, t)
     thud.frequency.exponentialRampToValueAtTime(54, t + 0.055)
-    thudAmp.gain.setValueAtTime((surface === 'carpet' ? 0.042 : 0.034) * scale, t)
+    thudAmp.gain.setValueAtTime((surface === 'carpet' ? 0.064 : 0.056) * scale, t)
     thudAmp.gain.exponentialRampToValueAtTime(0.0001, t + 0.062)
     thud.connect(thudAmp).connect(master)
     thud.start(t)
@@ -422,14 +422,14 @@ export function createSound() {
     const busy = BUSY_RETAIL.has(kind)
     const murmurLevel =
       kind === 'station'
-        ? 0.068
+        ? 0.088
         : kind === 'plaza' || kind === 'eaton'
-          ? 0.058
+          ? 0.075
           : kind === 'street'
-            ? 0.036
+            ? 0.052
             : busy
-              ? 0.042
-              : indoorMix * 0.014
+              ? 0.056
+              : indoorMix * 0.018
     murmurGain.gain.setTargetAtTime(murmurLevel, now, 0.55)
 
     // Distant rail / métro rumble.
