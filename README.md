@@ -83,10 +83,3 @@ npm run test:site
 The Chrome test serves the built files locally and intercepts every request, including the Google tag. It sends no test visits. The Pages workflow takes the URL from GitHub Pages and only deploys from a public repository’s `main` branch.
 
 Host `index.html`, `assets/`, `cover.jpg`, `THIRD-PARTY-NOTICES.txt` and `sitemap.xml` together from `dist/`. The search metadata, structured game description, link previews and sitemap share one URL across all route links. The 1200 × 630 cover shows Grande-Place in the game. The standalone HTML, development server and builds without `PAGES_URL` omit Analytics.
-
-### After deployment
-
-- Open the live page and a route link on an actual phone. Tap **Start**, walk a few steps and check that **About → Licences** downloads the text file.
-- Check the live link preview for the game title and the [Grande-Place cover](public/cover.jpg). The homepage and both routes should share the same card.
-- Once [the sitemap](https://www.jasonwillems.com/the-city-beneath-the-city/sitemap.xml) opens at its public URL, [submit it in Google Search Console](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap#addsitemap).
-- To verify the existing tag, check the game path in GA4 Realtime after a real visit.

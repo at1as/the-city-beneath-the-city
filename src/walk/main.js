@@ -900,6 +900,9 @@ $('#aboutCloseTop').onclick = () => toggleAbout(false)
 aboutModal.onclick = (e) => {
   if (e.target === aboutModal) toggleAbout(false)
 }
+welcome.onclick = (e) => {
+  if (e.target === welcome) dismissWelcome()
+}
 $('#modeBtn').onclick = openModeMenu
 $('#hintBtn').onclick = openHintCard
 $('#toastHint').onclick = openHintCard

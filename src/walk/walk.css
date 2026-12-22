@@ -1608,6 +1608,9 @@ h3 {
   margin: 8px 0;
 }
 
+footer:has(:is(#modeMenu, #options):not([hidden])) #hint {
+  visibility: hidden;
+}
 #options,
 #modeMenu {
   bottom: calc(100% + 6px);
