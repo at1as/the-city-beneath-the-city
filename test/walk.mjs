@@ -255,7 +255,8 @@ try {
     [200, 'stm-turn'],
     [203, 'stm-down'],
     [214, 'junction'],
-    [218, 'victoria'],
+    // At 12× allow a frame after arrival for the 160 ms distance display refresh.
+    [219, 'victoria'],
   ]) {
     await tick(125, frame - vprev)
     vprev = frame
@@ -334,7 +335,7 @@ try {
     [129, 'maple'],
     [140, 'garden'],
     [157, 'east'],
-    [162, 'bonaventure'],
+    [163, 'bonaventure'],
   ]) {
     await tick(125, frame - prior)
     prior = frame
@@ -447,7 +448,7 @@ try {
     [95, 'bank'],
     [104, 'inside'],
     [107, 'mac'],
-    [127, 'pvm'],
+    [128, 'pvm'],
   ]) {
     await tick(125, step - at)
     at = step
