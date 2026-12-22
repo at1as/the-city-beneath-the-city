@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en-CA">
   <head>
     <meta charset="utf-8" />
     <meta
@@ -7,21 +7,49 @@
       content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
     />
     <meta name="theme-color" content="#10161a" />
+    <title>The City Beneath the City | Montréal Underground City (RÉSO)</title>
     <meta
       name="description"
-      content="Walk 2.3 km through a continuous 1:1 reconstruction of Montréal’s underground city (RÉSO), from Centre Eaton to Complexe Desjardins and Chinatown."
+      content="Explore Montréal’s Underground City in a 1:1 browser game. Follow the RÉSO signs from Centre Eaton to Gare Centrale, Complexe Desjardins or Chinatown."
     />
-    <meta property="og:title" content="The City Beneath the City · RÉSO Montréal" />
+    <meta name="author" content="Jason Willems" />
+    <meta name="robots" content="max-image-preview:large" />
+    <meta property="og:title" content="The City Beneath the City · Montréal’s RÉSO" />
     <meta
       property="og:description"
-      content="A 1:1 first-person reconstruction of Montréal’s underground city across eight interconnected buildings. Can you get from X to Y using only the real signs?"
+      content="Can you find Gare Centrale from Centre Eaton using only the signs? Walk 2.3 km of underground Montréal in first person, take a guided tour or race the clock."
     />
     <meta property="og:type" content="website" />
+    <meta property="og:locale" content="en_CA" />
+    <meta property="og:site_name" content="Jason Willems" />
     <meta name="twitter:card" content="summary_large_image" />
-    <title>RÉSO Montréal · The City Beneath the City</title>
+    <meta name="twitter:creator" content="@jasonwillems" />
     <link rel="icon" href="./metro.svg" />
+    <noscript>
+      <style>
+        body > :not(noscript), body::after { display: none !important }
+        html body { background: #171f21; color: #fcf9ed; overflow: auto; font: 1.1rem/1.55 system-ui, sans-serif }
+        main { max-width: 38rem; margin: 9vh auto; padding: 0 1.5rem }
+        main a { color: #ffbb52 }
+      </style>
+    </noscript>
   </head>
   <body>
+    <noscript>
+      <main>
+        <h1>The City Beneath the City</h1>
+        <p>
+          Explore Montréal’s Underground City (RÉSO) on foot in a first-person browser game by
+          <a href="https://www.jasonwillems.com/sites">Jason Willems</a>.
+        </p>
+        <p>
+          Start at Centre Eaton and follow the signs through Place Ville Marie, Gare Centrale and
+          the Palais des congrès. At Complexe Guy-Favreau, stay underground to reach Complexe
+          Desjardins or head outside for Chinatown.
+        </p>
+        <p>Enable JavaScript in a browser with WebGL 2 to play or take the guided tour.</p>
+      </main>
+    </noscript>
     <canvas id="view" aria-label="Walk through Montréal’s underground city"></canvas>
     <div id="loading">
       <small>MONTRÉAL · 1:1 UNDERGROUND CITY</small>

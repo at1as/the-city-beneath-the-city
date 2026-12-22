@@ -4,9 +4,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1",
-    "build": "vite build --base=./ && node pack.mjs && node export.mjs",
+    "build": "vite build --base=./ && node pack.mjs && node export.mjs && node scripts/build-site.mjs",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test test/*.test.js",
+    "test:site": "node test/site.mjs",
     "smoke": "node test/walk.mjs && node test/walk-through.mjs"
   },
   "dependencies": {

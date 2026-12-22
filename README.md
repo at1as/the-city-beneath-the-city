@@ -36,6 +36,21 @@ Deep links open directly in Guided mode at any route or metre offset:
 - `/?walk=palais` — Palais des congrès → Place-d’Armes (231 m)
 - `/?walk=desjardins`, `/?walk=guy-favreau`, `/?walk=chinatown`, `/?walk=saint-urbain`
 
+## Hosted site and analytics
+
+The public build uses the same Google Analytics 4 stream as *Everything Must Go*. It configures one automatic page view per document load on the configured HTTPS path under `jasonwillems.com` or its subdomains. The reported page URL is the canonical game URL. Route offsets, mode switches, checkpoints and saved results have no custom tracking events. The game runs when the tag is blocked.
+
+For a manual deployment, set `PAGES_URL` to the actual public directory. To reproduce the browser checks with the example address, run these commands after `npm ci`.
+
+```sh
+PAGES_URL=https://www.jasonwillems.com/the-city-beneath-the-city/ npm run build
+npm run test:site
+```
+
+The Chrome test serves the built files locally and intercepts every request, including the Google tag. It sends no test visits. The Pages workflow takes the URL from GitHub Pages and only deploys from a public repository’s `main` branch.
+
+Host `index.html`, `assets/`, `cover.jpg` and `sitemap.xml` together from `dist/`. The search metadata, structured game description, link previews and sitemap share one URL across all route links. The 1200 × 630 cover shows Grande-Place in the game. The standalone HTML, development server and builds without `PAGES_URL` omit Analytics.
+
 ## Development
 
 Requires Node 20.19+.
