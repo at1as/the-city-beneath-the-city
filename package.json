@@ -1,0 +1,22 @@
+{
+  "name": "the-city-beneath-the-city",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build --base=./ && node pack.mjs && node export.mjs",
+    "preview": "vite preview --host 127.0.0.1",
+    "test": "node --test test/*.test.js",
+    "smoke": "node test/walk.mjs && node test/walk-through.mjs"
+  },
+  "dependencies": {
+    "@fontsource/anton": "^5.2.0",
+    "@fontsource/dm-sans": "^5.2.0",
+    "@fontsource/ibm-plex-mono": "^5.2.0",
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "vite": "7.3.8",
+    "playwright-core": "^1.56.0"
+  }
+}

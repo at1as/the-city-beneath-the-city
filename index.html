@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="theme-color" content="#10161a" />
+    <title>RÉSO Montréal · The City Beneath the City</title>
+    <link rel="icon" href="./metro.svg" />
+  </head>
+  <body>
+    <canvas id="view" aria-label="Walk through Montréal’s underground city"></canvas>
+    <div id="loading"><strong>RÉSO</strong> MONTRÉAL <span>Building the walk…</span></div>
+    <header>
+      <div id="here">
+        <span class="tag"><i></i>RÉSO <b>MONTRÉAL</b></span>
+        <h1>Palais des congrès</h1>
+        <span id="next"></span>
+      </div>
+      <div class="tools">
+        <button
+          id="map"
+          title="Expand walking map (M)"
+          aria-label="Expand walking map"
+          aria-haspopup="dialog"
+        >
+          <svg id="mini" viewBox="-112 -84 224 168" aria-hidden="true"></svg>
+          <span class="mapKey"><kbd>M</kbd> Map</span>
+          <svg id="expand" viewBox="0 0 24 24"><path d="M8 16l-5 5m0-6v6h6m7-13 5-5m-6 0h6v6" /></svg>
+        </button>
+        <button id="hide" title="Hide controls (H)" aria-label="Hide controls">
+          <svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6M3 15v6h6m6 0h6v-6" /></svg>
+        </button>
+      </div>
+    </header>
+    <footer>
+      <div id="hint">
+        Drag to look around <span>·</span> WASD to walk <span>·</span> Space to follow the route
+        <span>·</span> Shift to change speed
+      </div>
+      <div id="dock">
+        <button id="dest" title="Change destination">
+          <small id="distance"></small><strong id="goal"></strong
+          ><svg viewBox="0 0 24 24"><path d="m6 14 6-6 6 6" /></svg>
+        </button>
+        <button id="speed" title="Change speed (Shift)">1×</button>
+        <button id="play">
+          <svg viewBox="0 0 24 24"><path /></svg><span>Walk</span>
+        </button>
+      </div>
+      <div id="options" hidden></div>
+    </footer>
+    <div id="stick"><div></div></div>
+    <button id="show" aria-label="Show controls">Show controls</button>
+    <dialog>
+      <div class="title">
+        <div>
+          <span class="tag"><i></i>RÉSO <b>MONTRÉAL</b></span>
+          <h2>Walking routes</h2>
+        </div>
+        <select id="legSwitch" aria-label="Detailed walk">
+          <option value="eaton">Eaton → PVM</option>
+          <option value="rail">PVM → Gare</option>
+          <option value="bona">Gare → Bonaventure</option>
+          <option value="vic">Bonaventure → OACI</option>
+          <option value="pal">OACI → Palais</option>
+          <option value="armes">Palais → Place-d’Armes</option>
+          <option value="guy">Place-d’Armes → Guy-Favreau</option>
+          <option value="des">Guy-Favreau → Desjardins</option>
+          <option value="street">Guy-Favreau → Chinatown</option></select
+        ><button id="areaSwitch">All routes</button><button id="close" aria-label="Close map">×</button>
+      </div>
+      <div id="grid">
+        <div>
+          <div class="detailOnly">
+            <div id="detailMap"></div>
+            <div class="keys">
+              <span id="detailStatus">Your position</span><span id="metres">Walk · 231 m</span
+              ><span>Stairs</span>
+            </div>
+            <div class="evidence" id="alignment"></div>
+            <div id="desSources" hidden>
+              <p>
+                Turn left past the atrium and double back down to the brick lobby. Follow the light
+                panels under René-Lévesque. Climb to the shops and keep right of the next stairs for the
+                fountain.
+              </p>
+              <p>
+                Keep left of the glass lift on level −2. Its position and the stair heights are
+                approximate.
+              </p>
+              <div class="refs">
+                <a href="https://www.openstreetmap.org/way/1340158376" target="_blank" rel="noopener"
+                  >Level −2 stairs</a
+                >
+                ·
+                <a
+                  href="https://sigma.iimas.unam.mx/laura/PastCourses/math363-w16/pdf/363/parcours-souterrain_feb2016.pdf#page=8"
+                  target="_blank"
+                  rel="noopener"
+                  >Guy-Favreau</a
+                >
+                ·
+                <a
+                  href="https://www.ccmm.ca/~/media/Files/PDF-Section/2021/jaime-travailler-au-centre-ville/Complexe_Desjardins_2021.pdf?la=en#page=4"
+                  target="_blank"
+                  rel="noopener"
+                  >Mall plan</a
+                >
+                ·
+                <a
+                  href="https://tokyoexcess.blogspot.com/2026/11/my-visit-to-montreals-reso-or.html"
+                  target="_blank"
+                  rel="noopener"
+                  >Photos</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=JbOc0n4TvKw&amp;t=266s"
+                  target="_blank"
+                  rel="noopener"
+                  >Landing</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=JbOc0n4TvKw&amp;t=246s"
+                  target="_blank"
+                  rel="noopener"
+                  >Tunnel</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=Ee2oujB5L8A&amp;t=809s"
+                  target="_blank"
+                  rel="noopener"
+                  >Stairs</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=Ee2oujB5L8A&amp;t=774s"
+                  target="_blank"
+                  rel="noopener"
+                  >Shops</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=JbOc0n4TvKw&amp;t=171s"
+                  target="_blank"
+                  rel="noopener"
+                  >Fountain</a
+                >
+              </div>
+            </div>
+            <div id="guySources" hidden>
+              <p>
+                Turn right at the top of the station steps. Cross Viger, descend two flights and follow
+                the orange sign. Turn left at the brick lettering and climb to the shops. The atrium is
+                on your right after the climb.
+              </p>
+              <p>
+                Both lines follow the STM footprint. The tours help place the landings and turns.
+                Heights, widths and stair counts are estimates.
+              </p>
+              <div class="refs">
+                <a
+                  href="https://www.stm.info/getContentAsset/c1d7cf93-c527-4eb3-a6ad-04292ace94af/dfc3d011-8f63-43f6-9ed8-4b444333a1d0/PLACE-D-ARMES-plan-de-quartier.pdf?language=fr"
+                  target="_blank"
+                  rel="noopener"
+                  >STM</a
+                >
+                ·
+                <a
+                  href="https://sigma.iimas.unam.mx/laura/PastCourses/math363-w16/pdf/363/parcours-souterrain_feb2016.pdf#page=8"
+                  target="_blank"
+                  rel="noopener"
+                  >Floor plan</a
+                >
+                ·
+                <a
+                  href="https://tokyoexcess.blogspot.com/2026/11/my-visit-to-montreals-reso-or.html"
+                  target="_blank"
+                  rel="noopener"
+                  >Photos · stop 8</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=vDgMu6u6eps&amp;t=369s"
+                  target="_blank"
+                  rel="noopener"
+                  >Bridge</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=vDgMu6u6eps&amp;t=474s"
+                  target="_blank"
+                  rel="noopener"
+                  >Stairs</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=vDgMu6u6eps&amp;t=519s"
+                  target="_blank"
+                  rel="noopener"
+                  >Passage</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=vDgMu6u6eps&amp;t=569s"
+                  target="_blank"
+                  rel="noopener"
+                  >Shops</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=JbOc0n4TvKw&amp;t=309s"
+                  target="_blank"
+                  rel="noopener"
+                  >Atrium</a
+                >
+              </div>
+            </div>
+            <div id="streetSources" hidden>
+              <p>
+                Turn left at the café and take the glass doors to Saint-Urbain. Turn right past CIBC,
+                then left across the street for Chinatown.
+              </p>
+              <p>
+                Follow the aisle past the angled corner of unit 015, shown in pink on page 2 of the BGIS
+                plan. The last 136 m are outdoors.
+              </p>
+              <div class="refs"></div>
+            </div>
+            <div id="armesSources">
+              <p>
+                Walk past the pink trees and the ticket office. At the glass doors, turn left and climb
+                three steps. The métro is on your right.
+              </p>
+              <p>
+                The blue line follows the filmed doorway, steps and approach to the fare gates. Heights,
+                widths and the exact walking line through open areas are estimates.
+              </p>
+              <div class="refs">
+                <a
+                  href="https://congresmtl.com/pdf/Plan_Niveau_1_Palais_Montreal_DET_FR.pdf"
+                  target="_blank"
+                  rel="noopener"
+                  >Level 1</a
+                >
+                ·
+                <a href="https://ccxa.ca/fr/projets/nature-legere/" target="_blank" rel="noopener"
+                  >Garden photos</a
+                >
+                ·
+                <a
+                  href="https://www.railfans.ca/metro/content/stations/place-d-armes"
+                  target="_blank"
+                  rel="noopener"
+                  >Station photos</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=vDgMu6u6eps&amp;t=102s"
+                  target="_blank"
+                  rel="noopener"
+                  >Walk</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=JbOc0n4TvKw&amp;t=429s"
+                  target="_blank"
+                  rel="noopener"
+                  >Reverse walk</a
+                >
+                ·
+                <a
+                  href="https://sigma.iimas.unam.mx/laura/PastCourses/math363-w16/pdf/363/parcours-souterrain_feb2016.pdf#page=8"
+                  target="_blank"
+                  rel="noopener"
+                  >Route diagram</a
+                >
+              </div>
+            </div>
+            <div id="palSources" hidden>
+              <p>
+                Go up to Sortie A. Continue through the glass doors, round the blue rotunda and follow
+                the yellow passage to Hall Place Riopelle.
+              </p>
+              <p>
+                The filmed ramp runs straight through the doors. The STM drawing bends here, up to 1.8 m
+                from the modelled line.
+              </p>
+              <div class="refs">
+                <a
+                  href="https://www.youtube.com/watch?v=JbOc0n4TvKw&amp;t=947s"
+                  target="_blank"
+                  rel="noopener"
+                  >Ramp view</a
+                >
+                ·
+                <a href="https://www.openstreetmap.org/way/1319982853" target="_blank" rel="noopener"
+                  >Ramp axis</a
+                >
+                ·
+                <a
+                  target="_blank"
+                  rel="noopener"
+                  href="https://sigma.iimas.unam.mx/laura/PastCourses/math363-w16/pdf/363/parcours-souterrain_feb2016.pdf#page=7"
+                  >CDP plan</a
+                >
+                ·
+                <a
+                  target="_blank"
+                  rel="noopener"
+                  href="https://congresmtl.com/pdf/Plan_Niveau_1_Palais_Montreal_DET_FR.pdf"
+                  >Level 1</a
+                >
+                ·
+                <a
+                  target="_blank"
+                  rel="noopener"
+                  href="https://mesquartiers.wordpress.com/2016/02/17/montreal-souterrain/"
+                  >Photos</a
+                >
+                ·
+                <a
+                  target="_blank"
+                  rel="noopener"
+                  href="https://www.youtube.com/watch?v=JbOc0n4TvKw&amp;t=735s"
+                  >Reverse walk</a
+                >
+                ·
+                <a
+                  target="_blank"
+                  rel="noopener"
+                  href="https://www.youtube.com/watch?v=1WGtg72nclg&amp;t=849s"
+                  >Station</a
+                >
+                ·
+                <a
+                  target="_blank"
+                  rel="noopener"
+                  href="https://www.youtube.com/watch?v=sUckZSv8caQ&amp;t=193s"
+                  >Rotunda</a
+                >
+              </div>
+            </div>
+            <div id="vicSources" hidden>
+              <p>
+                Round the glass wall, descend by the windows and go straight through the twin portals.
+                Follow the courtyard to the glass roof, then descend through the red-striped doors. Turn
+                left at Saint-Antoine for the métro.
+              </p>
+              <p>
+                Look for suite 240 by the curve. The films show the order of the turns. Radii, stair
+                heights and door spacing are estimates.
+              </p>
+              <div class="refs">
+                <a
+                  href="https://www.youtube.com/watch?v=1WGtg72nclg&amp;t=1155s"
+                  target="_blank"
+                  rel="noopener"
+                  >Twin portals</a
+                >
+                ·
+                <a href="https://www.openstreetmap.org/way/1319307857" target="_blank" rel="noopener"
+                  >Landing plan</a
+                >
+                ·
+                <a
+                  target="_blank"
+                  rel="noopener"
+                  href="https://sigma.iimas.unam.mx/laura/PastCourses/math363-w16/pdf/363/parcours-souterrain_feb2016.pdf#page=5"
+                  >Floor plans</a
+                >
+                ·
+                <a
+                  target="_blank"
+                  rel="noopener"
+                  href="https://tokyoexcess.blogspot.com/2026/11/my-visit-to-montreals-reso-or.html"
+                  >Route photos</a
+                >
+                ·
+                <a
+                  target="_blank"
+                  rel="noopener"
+                  href="https://montrealinpictures.com/blog/2012/02/27/project-365-day-58/"
+                  >Métro photos</a
+                >
+                ·
+                <a
+                  target="_blank"
+                  rel="noopener"
+                  href="https://www.youtube.com/watch?v=1WGtg72nclg&amp;t=847s"
+                  >Reverse walk</a
+                >
+                ·
+                <a
+                  target="_blank"
+                  rel="noopener"
+                  href="https://www.youtube.com/watch?v=sUckZSv8caQ&amp;t=239s"
+                  >Station tour</a
+                >
+              </div>
+            </div>
+            <div id="bonaSources" hidden>
+              <p>
+                Pass the REM entrance, descend to Le Passage, then turn left and climb to level 1. The
+                plans and two reverse walks establish the route. Walk straight across the west end of the
+                hall toward Bentley. Stair heights and shop widths are estimates.
+              </p>
+              <div class="refs">
+                Compare with &nbsp;
+                <a
+                  href="https://cms-assets.cominar.com/cominar-website-api-assets/cms/p-k5hBVbJq2DkMn1hGXaBA/GC-Repertoires-Aout25-NUM.pdf"
+                  target="_blank"
+                  rel="noopener"
+                  >Station plan</a
+                >
+                ·
+                <a
+                  href="https://placebonaventure.com/wp-content/uploads/sites/4/2014/07/plan_des_portails.pdf"
+                  target="_blank"
+                  rel="noopener"
+                  >Level 1</a
+                >
+                ·
+                <a
+                  href="https://placebonaventure.com/fr/wp-content/uploads/pdfs/pdf_header_fr.pdf?x99800=#page=7"
+                  target="_blank"
+                  rel="noopener"
+                  >Levels 1 &amp; U</a
+                >
+                ·
+                <a
+                  href="https://macm.org/app/uploads/2024/03/Ligne-orange-BonaventureEng.pdf#page=11"
+                  target="_blank"
+                  rel="noopener"
+                  >Photos</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=ZRKO_R8sHQU&amp;t=682s"
+                  target="_blank"
+                  rel="noopener"
+                  >Le Passage</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=1WGtg72nclg&amp;t=1292s"
+                  target="_blank"
+                  rel="noopener"
+                  >Gallery walk</a
+                >
+                ·
+                <a
+                  href="https://www.leclairphoto.com/place-bonaventure-lobby2021"
+                  target="_blank"
+                  rel="noopener"
+                  >Lobby photos ↗</a
+                >
+              </div>
+            </div>
+            <div id="stationSources" hidden>
+              <p>
+                Start in Galerie PVM. Follow Le Cathcart to the stairs, then pass through Les Halles into
+                the main station hall. Distances follow the model. Shop fronts, widths and elevations are
+                estimates.
+              </p>
+              <div class="refs">
+                References &nbsp;
+                <a
+                  href="https://static1.squarespace.com/static/5cf5699b1358200001f8af64/t/6a3571bf2b25a6001ebe6f6c/1781887423120/PVM%2B-%2BFR%2B%289%29.pdf#page=4"
+                  target="_blank"
+                  rel="noopener"
+                  >PVM plan</a
+                >
+                ·
+                <a
+                  href="https://cms-assets.cominar.com/cominar-website-api-assets/cms/p-k5hBVbJq2DkMn1hGXaBA/GC-Repertoires-Aout25-NUM.pdf"
+                  target="_blank"
+                  rel="noopener"
+                  >Station plan</a
+                >
+                ·
+                <a
+                  href="https://macm.org/app/uploads/2024/03/Ligne-orange-BonaventureEng.pdf#page=12"
+                  target="_blank"
+                  rel="noopener"
+                  >MAC photos</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=ZRKO_R8sHQU&amp;t=1170s"
+                  target="_blank"
+                  rel="noopener"
+                  >Les Halles</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=1WGtg72nclg&amp;t=1646s"
+                  target="_blank"
+                  rel="noopener"
+                  >Station walk ↗</a
+                >
+              </div>
+            </div>
+            <div id="eatonSources" hidden>
+              <p>
+                Distances start at Eaton’s tunnel level. Select a stop to explore the interior. The route
+                follows STM plans. Stair heights, tenant locations and widths are estimates.
+              </p>
+              <div class="refs">
+                View references &nbsp;
+                <a
+                  href="https://macm.org/app/uploads/2024/03/Ligne-verte-McGillENG.pdf#page=12"
+                  target="_blank"
+                  rel="noopener"
+                  >MAC photos</a
+                >
+                ·
+                <a
+                  href="https://www.google.com/maps/search/Centre+Eaton+de+Montr%C3%A9al/"
+                  target="_blank"
+                  rel="noopener"
+                  >Eaton 360°</a
+                >
+                ·
+                <a
+                  href="https://www.youtube.com/watch?v=1WGtg72nclg&amp;t=2146s"
+                  target="_blank"
+                  rel="noopener"
+                  >Reverse walk</a
+                >
+                ·
+                <a
+                  href="https://static1.squarespace.com/static/5cf5699b1358200001f8af64/t/6a3571bf2b25a6001ebe6f6c/1781887423120/PVM%2B-%2BFR%2B%289%29.pdf#page=4"
+                  target="_blank"
+                  rel="noopener"
+                  >PVM plan ↗</a
+                >
+              </div>
+            </div>
+          </div>
+          <div class="networkOnly">
+            <div id="drawing"></div>
+            <div class="legend">
+              <span>Plan-based</span><span class="views">Photo or film</span><span>Outdoors</span>
+            </div>
+            <div id="fullWalks" aria-label="Start at Centre Eaton"></div>
+            <div id="about">
+              One unit equals one metre. The route follows STM plans aligned to city intersections.
+              Interior turns, clearances and elevations are estimates. This is a reconstruction for
+              exploring, unsuitable for navigation.
+            </div>
+          </div>
+        </div>
+        <aside>
+          <h3>Jump to a landmark</h3>
+          <div id="stops" class="networkOnly"></div>
+          <div id="waypoints" class="detailOnly"></div>
+        </aside>
+      </div>
+      <div id="credit">
+        <a
+          href="https://www.donneesquebec.ca/recherche/dataset/vmtl-geobase-noeud"
+          target="_blank"
+          rel="noopener"
+          >Ville de Montréal · Géobase – noeuds</a
+        >
+        (adapted,
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener"
+          >CC BY 4.0</a
+        >) <span> / </span> STM plans <span id="source"></span>
+      </div>
+    </dialog>
+    <script type="module" src="./src/walk/main.js"></script>
+  </body>
+</html>
