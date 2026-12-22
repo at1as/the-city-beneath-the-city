@@ -16,8 +16,19 @@
     <header>
       <div id="here">
         <span class="tag"><i></i>RÉSO <b>MONTRÉAL</b></span>
-        <h1>Palais des congrès</h1>
+        <h1>Centre Eaton</h1>
         <span id="next"></span>
+        <div id="missionBadge" hidden></div>
+      </div>
+      <div id="compass" hidden aria-live="polite">
+        <svg id="compassArrow" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 3 19 19l-7-4-7 4Z" />
+        </svg>
+        <div class="compassText">
+          <strong id="compassDir">Straight ahead</strong>
+          <small id="compassSub"></small>
+        </div>
+        <span id="compassPulse" hidden></span>
       </div>
       <div class="tools">
         <button
@@ -43,22 +54,88 @@
       </div>
     </header>
     <footer>
+      <div id="bumpToast" hidden role="status"></div>
+      <div id="hintToast" hidden role="status">
+        <span id="hintToastMsg">Need a hint?</span>
+        <button id="toastHint" class="pill primary">Hint</button>
+        <button id="toastGuide" class="pill">Guided</button>
+        <button id="toastClose" class="iconX" aria-label="Dismiss">×</button>
+      </div>
+      <div id="hintCard" hidden role="region" aria-label="Hint">
+        <div class="hintHead">
+          <span class="tag"><i></i>Hint</span>
+          <button id="hintClose" class="iconX" aria-label="Close hint">×</button>
+        </div>
+        <p id="hintText"></p>
+        <div class="hintActions">
+          <button id="hintArrowBtn" class="pill primary">Arrow (10s)</button>
+          <button id="hintMapBtn" class="pill">Show on map</button>
+          <button id="hintGuideBtn" class="pill">Guided mode</button>
+        </div>
+      </div>
       <div id="hint">
-        Drag to look around <span>·</span> WASD to walk <span>·</span> Space to follow the route
-        <span>·</span> Shift to change speed
+        Drag to look <span>·</span> WASD to walk <span>·</span> M for map <span>·</span> Shift for
+        speed
       </div>
       <div id="dock">
         <button id="dest" title="Change destination">
           <small id="distance"></small><strong id="goal"></strong
           ><svg viewBox="0 0 24 24"><path d="m6 14 6-6 6 6" /></svg>
         </button>
+        <button id="modeBtn" title="Change mode or route" aria-haspopup="menu" aria-expanded="false">
+          <small>Mode</small><strong id="modeLabel">Find your way</strong
+          ><svg viewBox="0 0 24 24"><path d="m6 14 6-6 6 6" /></svg>
+        </button>
+        <button id="hintBtn" title="Hint (I)">Hint</button>
         <button id="speed" title="Change speed (Shift)">1×</button>
         <button id="play">
           <svg viewBox="0 0 24 24"><path /></svg><span>Walk</span>
         </button>
       </div>
       <div id="options" hidden></div>
+      <div id="modeMenu" hidden role="menu" aria-label="Mode and route selector"></div>
     </footer>
+    <section id="welcome" hidden aria-label="Choose mode and route">
+      <div class="welcomeCard">
+        <div class="welcomeHead">
+          <span class="tag"><i></i>RÉSO <b>MONTRÉAL</b></span>
+          <button id="welcomeClose" class="iconX" aria-label="Close">×</button>
+        </div>
+        <h2>Get from X to Y</h2>
+        <p class="welcomeSub">
+          1:1 underground Montréal from Centre Eaton to Complexe Desjardins and Chinatown. Read the
+          overhead signs, check the map, or pick a trial.
+        </p>
+        <div class="sectionLabel">Mode</div>
+        <div id="modeGrid" class="modeGrid" role="group" aria-label="Mode"></div>
+        <div class="sectionRow">
+          <span class="sectionLabel">Route</span>
+          <button id="shuffleBtn" class="pill">Random X → Y</button>
+        </div>
+        <div id="challengeList"></div>
+        <div class="welcomeFoot">
+          <button id="startRun" class="primaryBtn">Start</button>
+          <span class="welcomeTip">WASD to walk · Drag to look · M for map</span>
+        </div>
+      </div>
+    </section>
+    <section id="arrival" hidden aria-live="polite" aria-label="Destination reached">
+      <div class="arrivalCard">
+        <span class="tag"><i></i><b id="arrivalRank">Reached</b></span>
+        <h2 id="arrivalTitle">Gare Centrale</h2>
+        <p id="arrivalRoute"></p>
+        <div class="arrivalStats">
+          <div><small id="stat1Label">Time</small><strong id="statTime">00:00</strong></div>
+          <div><small id="stat2Label">Walked</small><strong id="statDist">0 m</strong></div>
+          <div><small id="stat3Label">Hints</small><strong id="statHints">0</strong></div>
+        </div>
+        <div class="arrivalActions">
+          <button id="nextChallenge" class="primaryBtn">Next route</button>
+          <button id="randomArrival" class="pill">Random X → Y</button>
+          <button id="keepExploring" class="pill">Keep walking</button>
+        </div>
+      </div>
+    </section>
     <div id="stick"><div></div></div>
     <button id="show" aria-label="Show controls">Show controls</button>
     <dialog>

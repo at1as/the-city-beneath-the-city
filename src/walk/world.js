@@ -872,8 +872,11 @@ export function world(scene, atlas, stationAtlas, crowd = null) {
     east(eye)
     opening.animate(t, eye)
     desjardins(t, eye)
-    return people ? updateCrowd(people, t, eye) : 0
+    const shift = people ? updateCrowd(people, t, eye) : 0
+    animate.nearestPerson = people?.nearest ?? Infinity
+    return shift
   }
+  animate.nearestPerson = Infinity
   animate.attachCrowd = attachCrowd
   return animate
 }

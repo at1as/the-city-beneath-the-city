@@ -148,6 +148,8 @@ export function buildMap(jump) {
   $('#drawing').innerHTML =
     '<svg viewBox="-335 -4 1310 860" aria-label="Metric plan of the walking routes">' +
     body +
+    '<polyline id="mapRoute" fill="none" stroke="#ff9d2e" stroke-width="11" stroke-linecap="round" stroke-linejoin="round" opacity="0.88" style="display:none"/>' +
+    '<g pointer-events="none" id="mapGoal"><circle r="31" fill="#ffbb5238"/><circle r="19" fill="none" stroke="#d97114" stroke-width="5"/><circle r="7" fill="#d97114"/></g>' +
     '<g transform="translate(870 80) rotate(55.4)"><path fill="#153a35" d="M0-30L10 8 0 1-10 8Z"/><text y="-39" text-anchor="middle">N</text></g><path d="M-295 764v9h100v-9" fill="none" stroke="#153a35" stroke-width="4"/><text x="-289" y="805">100 m</text><g pointer-events="none" id="dot"><circle r="25" fill="#f8994380"/><circle r="12" fill="#ff8628" stroke="white" stroke-width="4"/><path fill="#e8630d" d="M0-34L10-16 0-19-10-16Z"/></g></svg>'
   for (const [i, key] of ['eaton-desjardins', 'eaton-chinatown'].entries()) {
     const t = itinerary(start, goals[i].to)
@@ -181,6 +183,9 @@ export function buildMap(jump) {
     )
     .join(' ')
 }
+let lastGoal = null,
+  lastShowRoute = true,
+  lastTrip = null
 export function updateMap(
   position,
   yaw,
@@ -190,7 +195,12 @@ export function updateMap(
   guyTrip = false,
   desTrip = false,
   streetTrip = false,
+  showRoute = true,
+  activeTrip = null,
 ) {
+  lastGoal = destination
+  lastShowRoute = showRoute
+  lastTrip = activeTrip
   current = { position: { ...position }, yaw }
   const rail =
     destination === gare ||
@@ -278,6 +288,20 @@ function updateMarkers(position, yaw) {
     'transform',
     'translate(' + position.x + ' ' + position.z + ') rotate(' + (-yaw * 180) / Math.PI + ')',
   )
+  const mapGoal = $('#mapGoal')
+  if (mapGoal && lastGoal) {
+    mapGoal.setAttribute('transform', 'translate(' + lastGoal.x + ' ' + lastGoal.z + ')')
+    mapGoal.style.display = ''
+  }
+  const mapRoute = $('#mapRoute')
+  if (mapRoute) {
+    if (lastShowRoute && lastTrip && lastTrip.parts?.length) {
+      mapRoute.setAttribute('points', coordinates([position, ...lastTrip.parts.map((v) => v.b)]))
+      mapRoute.style.display = ''
+    } else {
+      mapRoute.style.display = 'none'
+    }
+  }
   for (const el of $('#stops').children) {
     const n = stations[el.dataset.id]
     el.classList.toggle('active', Math.hypot(n.x - position.x, n.z - position.z) < 10)
@@ -375,11 +399,13 @@ function buildMini(roads) {
     '</g>' +
     '<g id="target"><circle r="8.2" fill="#162024" stroke="#ffbd53" stroke-width="2.5"/><circle r="4.2" fill="#ffbd53"/></g></g><path fill="url(#beam)" d="M0 13L-38-43Q0-62 38-43Z"/><circle cy="13" r="14" fill="#0f1d20a9"/><path d="M0 1L8.4 22 0 18-8.4 22Z" fill="#fffef9" stroke="#131e20" stroke-width="1.25"/><g transform="translate(88 -60)"><circle r="15" fill="#132122db"/><path id="north" fill="#ffe3a0" d="M0-13l3.8 5h-7.6Z"/><text fill="white" text-anchor="middle" y="4" font-size="10" font-family="Arial">N</text></g>'
 }
-export function track(position, yaw, trip, goal) {
+export function track(position, yaw, trip, goal, showRoute = true) {
+  const miniLine = $('#miniLine')
+  if (miniLine) miniLine.style.display = showRoute ? '' : 'none'
   if (trip !== previousTrip) {
     previousTrip = trip
     const path = [position, ...trip.parts.map((v) => v.b)]
-    $('#miniLine').setAttribute('points', coordinates(path))
+    miniLine.setAttribute('points', coordinates(path))
     $('#target').setAttribute('transform', 'translate(' + goal.x + ' ' + goal.z + ')')
   }
   const degrees = ((yaw * 180) / Math.PI).toFixed(2)

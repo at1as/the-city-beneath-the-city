@@ -280,11 +280,14 @@ export function updateCrowd(people, t, eye) {
   }
   const active = placeCrowd(people, t, eye)
   const shift = passRider(active, eye)
+  let nearest = Infinity
   for (const p of active) {
     const d = Math.hypot(p.px - eye.x, p.pz - eye.z)
+    if (d < nearest) nearest = d
     p.mesh.visible = p.shade.visible = true
     for (const shade of p.feet) shade.visible = d < 22
     poseWalker(p, t, d)
   }
+  people.nearest = nearest
   return shift
 }

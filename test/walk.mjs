@@ -55,7 +55,7 @@ const jump = async (id) => {
   await tick()
 }
 try {
-  await page.goto(pathToFileURL(process.cwd() + '/dist/The City Beneath the City.html').href)
+  await page.goto(pathToFileURL(process.cwd() + '/dist/The City Beneath the City.html').href + '?walk=palais')
   for (let i = 0; i < 100 && (await page.locator('#loading').count()); i++) {
     if (errors.length) throw errors[0]
     await page.waitForTimeout(100)

@@ -477,6 +477,41 @@ export function createSound() {
     escGain.gain.setTargetAtTime(onEscalator ? 0.026 : 0, now, 0.3)
   }
 
+  function chime() {
+    if (!ctx || muted || document.hidden) return
+    if (ctx.state === 'suspended') ctx.resume().catch(() => {})
+    const t0 = ctx.currentTime + 0.03
+    for (const [i, hz] of [523.25, 659.25, 783.99].entries()) {
+      const t = t0 + i * 0.14
+      const osc = ctx.createOscillator()
+      const amp = ctx.createGain()
+      osc.type = 'sine'
+      osc.frequency.value = hz
+      amp.gain.setValueAtTime(0.0001, t)
+      amp.gain.linearRampToValueAtTime(0.055, t + 0.022)
+      amp.gain.exponentialRampToValueAtTime(0.0001, t + 0.72)
+      osc.connect(amp).connect(master)
+      amp.connect(reverbSend)
+      osc.start(t)
+      osc.stop(t + 0.76)
+    }
+  }
+
+  function bump() {
+    if (!ctx || muted || document.hidden || ctx.state !== 'running') return
+    const t = ctx.currentTime
+    const osc = ctx.createOscillator()
+    const amp = ctx.createGain()
+    osc.type = 'triangle'
+    osc.frequency.setValueAtTime(118, t)
+    osc.frequency.exponentialRampToValueAtTime(52, t + 0.09)
+    amp.gain.setValueAtTime(0.085, t)
+    amp.gain.exponentialRampToValueAtTime(0.0001, t + 0.11)
+    osc.connect(amp).connect(master)
+    osc.start(t)
+    osc.stop(t + 0.12)
+  }
+
   return {
     get muted() {
       return muted
@@ -486,6 +521,8 @@ export function createSound() {
     },
     unlock,
     toggle,
+    chime,
+    bump,
     update,
   }
 }

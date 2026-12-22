@@ -3,6 +3,18 @@ import { landingOffset } from './elevations.js'
 import { loadFinishes } from './finishes.js'
 import { loadCrowd, crowdInlined } from './avatar.js'
 import { createSound } from './sound.js'
+import {
+  MODES,
+  CHALLENGES,
+  randomChallenge,
+  parSeconds,
+  formatClock,
+  turnPhrase,
+  wayfinderBearing,
+  buildSignpostHint,
+  createFloorArrow,
+  challengeLength,
+} from './game.js'
 import stationUrl from './concourse.webp'
 import merchUrl from './displays.webp'
 import { setupRenderer } from './engine.js'
@@ -29,8 +41,9 @@ import { $, goals, buildMap, updateMap, track } from './map.js'
 
 const canvas = $('#view'),
   dialog = $('dialog'),
-  options = $('#options')
-const pos = { x: palais.x, y: palais.y, z: palais.z },
+  options = $('#options'),
+  modeMenu = $('#modeMenu')
+const pos = { x: start.x, y: start.y, z: start.z },
   keys = new Set()
 let railTrip = false,
   bonaTrip = false,
@@ -39,16 +52,35 @@ let railTrip = false,
   guyTrip = false,
   desTrip = false,
   streetTrip = false,
-  armesTrip = true,
-  yaw = -0.746,
-  pitch = 0.017,
+  armesTrip = false,
+  yaw = Math.PI,
+  pitch = 0.01,
   playing = false,
-  goal = goals[8],
+  goal = goals[4],
   trip,
   s = 0,
   speed = 1,
   drag = null,
   steps = 0
+let mode = 'explore',
+  activeChallengeIdx = 0,
+  hintPulseLeft = 0,
+  hintsUsed = 0,
+  runTime = 0,
+  runPar = 0,
+  runBumps = 0,
+  bumpCooldown = 0,
+  bumpToastLeft = 0,
+  runWalked = 0,
+  runBestDist = Infinity,
+  runOptimalDist = 0,
+  runStuckTime = 0,
+  runFromName = 'Centre Eaton',
+  runDone = false,
+  toastDismissed = false,
+  mapRouteReveal = false
+const isManualMode = () => mode !== 'guided'
+const modeMeta = (id = mode) => MODES.find((m) => m.id === id) ?? MODES[0]
 let joyX = 0,
   joyY = 0,
   dirty = false
@@ -166,7 +198,7 @@ function refresh() {
                                           : section.notes
                                       : nearFork
                                         ? 'Desjardins · indoors   /   Chinatown · Saint-Urbain exit'
-                                        : stop
+                                        : stop && (mode === 'guided' || hintPulseLeft > 0)
                                           ? stop.node.mark + '  ·  ' + distance(stop.s - s)
                                           : section.notes
   $('#goal').textContent = goal.name
@@ -174,10 +206,51 @@ function refresh() {
   $('#distance').textContent =
     remaining < 0.05
       ? 'Arrived at'
-      : distance(remaining) + '  ·  ' + Math.max(1, Math.round(remaining / 1.4 / 60 / speed)) + ' min to'
+      : isManualMode() && hintPulseLeft <= 0
+        ? mode === 'timed'
+          ? (runPar - runTime >= 0 ? formatClock(runPar - runTime) + ' left' : 'Overtime')
+          : mode === 'notouch'
+            ? runBumps + (runBumps === 1 ? ' bump' : ' bumps')
+            : 'To'
+        : distance(remaining) + '  ·  ' + Math.max(1, Math.round(remaining / 1.4 / 60 / speed)) + ' min to'
   $('#play span').textContent = playing ? 'Pause' : remaining < 0.05 ? 'Return' : 'Walk'
   $('#play path').setAttribute('d', playing ? 'M5 4H10V20H5Z M14 4H19V20H14Z' : 'M5 3L21 12L5 21Z')
   $('#speed').textContent = speed + '×'
+  const modeBtn = $('#modeBtn')
+  $('#modeLabel').textContent = modeMeta().label
+  modeBtn.classList.toggle('guided', mode === 'guided')
+  $('#hintBtn').hidden = !isManualMode()
+  const badge = $('#missionBadge')
+  if (isManualMode() && !runDone) {
+    badge.hidden = false
+    if (mode === 'timed') {
+      const left = runPar - runTime
+      badge.classList.toggle('warn', left < 30)
+      badge.textContent =
+        (left >= 0 ? formatClock(left) + ' left' : 'Overtime +' + formatClock(-left)) +
+        ' · ' +
+        goal.name
+    } else if (mode === 'notouch') {
+      badge.classList.toggle('warn', runBumps > 0)
+      badge.textContent =
+        runBumps +
+        (runBumps === 1 ? ' bump' : ' bumps') +
+        ' · ' +
+        goal.name +
+        ' · ' +
+        formatClock(runTime)
+    } else {
+      badge.classList.remove('warn')
+      badge.textContent =
+        goal.name +
+        ' · ' +
+        formatClock(runTime) +
+        (hintsUsed ? ' · ' + hintsUsed + (hintsUsed === 1 ? ' hint' : ' hints') : '')
+    }
+  } else {
+    badge.hidden = true
+    badge.classList.remove('warn')
+  }
 }
 function setGoal(g) {
   streetTrip =
@@ -206,10 +279,139 @@ function setGoal(g) {
   goal = g
   options.hidden = true
   route()
+  resetRun(nearest(pos).edge.section.name)
+  refresh()
+}
+function resetRun(fromName) {
+  runFromName = fromName || nearest(pos).edge.section.name
+  runOptimalDist = trip ? trip.length : 0
+  runPar = parSeconds(runOptimalDist)
+  runBestDist = runOptimalDist
+  runWalked = 0
+  runTime = 0
+  runBumps = 0
+  bumpCooldown = 0
+  bumpToastLeft = 0
+  runStuckTime = 0
+  hintsUsed = 0
+  hintPulseLeft = 0
+  runDone = false
+  toastDismissed = false
+  mapRouteReveal = false
+  $('#bumpToast').hidden = true
+  $('#hintToast').hidden = true
+  $('#hintCard').hidden = true
+  $('#arrival').hidden = true
+}
+function closeMenus() {
+  options.hidden = true
+  modeMenu.hidden = true
+  $('#modeBtn').setAttribute('aria-expanded', 'false')
+}
+function syncModeGrid() {
+  for (const el of $('#modeGrid').children) el.classList.toggle('active', el.dataset.mode === mode)
+}
+function setMode(next) {
+  mode = next
+  closeMenus()
+  if (mode === 'guided') {
+    hintPulseLeft = 0
+    $('#hintToast').hidden = true
+    $('#hintCard').hidden = true
+    $('#bumpToast').hidden = true
+  } else {
+    playing = false
+  }
+  syncModeGrid()
+  refresh()
+}
+function dismissWelcome() {
+  if (!$('#welcome').hidden) $('#welcome').hidden = true
+}
+function launchRoute(c, chosenMode = mode) {
+  mode = chosenMode
+  dismissWelcome()
+  closeMenus()
+  jump(c.from, c.detail)
+  goal = goals[c.goalIndex]
+  route()
+  ;[yaw, pitch] = lookAhead()
+  resetRun(c.from.mark || nearest(pos).edge.section.name)
+  setMode(chosenMode)
+}
+function startChallenge(idx, chosenMode = mode) {
+  activeChallengeIdx = ((idx % CHALLENGES.length) + CHALLENGES.length) % CHALLENGES.length
+  launchRoute(CHALLENGES[activeChallengeIdx], chosenMode)
+}
+function startRandom(chosenMode = isManualMode() ? mode : 'explore') {
+  const c = randomChallenge(nearest(pos).edge.a, goal.to)
+  launchRoute(c, chosenMode)
+}
+function recordBump(kind) {
+  if (mode !== 'notouch' || bumpCooldown > 0 || runDone) return
+  runBumps++
+  bumpCooldown = 1.15
+  bumpToastLeft = 2.4
+  sound.bump()
+  const el = $('#bumpToast')
+  el.textContent =
+    (kind === 'person' ? 'Bumped a commuter' : 'Bumped a wall') +
+    ' · ' +
+    runBumps +
+    (runBumps === 1 ? ' bump' : ' bumps')
+  el.hidden = false
+  refresh()
+}
+function openHintCard() {
+  dismissWelcome()
+  closeMenus()
+  if (dirty) route()
+  const { edge } = nearest(pos)
+  $('#hintText').textContent = buildSignpostHint(pos, trip, s, edge, goal.name)
+  $('#hintCard').hidden = false
+  $('#hintToast').hidden = true
+  hintsUsed++
+  refresh()
+}
+function showArrival() {
+  if (runDone) return
+  runDone = true
+  playing = false
+  sound.chime()
+  let rank = 'Reached'
+  if (mode === 'guided') rank = 'Guided'
+  else if (mode === 'notouch') rank = runBumps === 0 ? 'Clean run' : runBumps + ' bumps'
+  else if (mode === 'timed') rank = runTime <= runPar ? 'Under par' : 'Over time'
+  else if (hintsUsed === 0) rank = 'No hints'
+  $('#arrivalRank').textContent = rank
+  $('#arrivalTitle').textContent = goal.name
+  $('#arrivalRoute').textContent =
+    runFromName + ' → ' + goal.name + ' · ' + distance(runOptimalDist) + ' optimal'
+  $('#stat1Label').textContent = mode === 'timed' ? 'Time' : 'Time'
+  $('#statTime').textContent = formatClock(runTime)
+  $('#stat2Label').textContent = 'Walked'
+  $('#statDist').textContent = distance(Math.max(runWalked, runOptimalDist))
+  if (mode === 'notouch') {
+    $('#stat3Label').textContent = 'Bumps'
+    $('#statHints').textContent = String(runBumps)
+  } else if (mode === 'timed') {
+    $('#stat3Label').textContent = 'Par'
+    $('#statHints').textContent = formatClock(runPar)
+  } else {
+    $('#stat3Label').textContent = 'Hints'
+    $('#statHints').textContent = String(hintsUsed)
+  }
+  $('#hintCard').hidden = true
+  $('#hintToast').hidden = true
+  $('#bumpToast').hidden = true
+  $('#arrival').hidden = false
   refresh()
 }
 function toggle() {
+  dismissWelcome()
+  closeMenus()
   if (dirty) route()
+  if (isManualMode() && !playing) setMode('guided')
   if (trip.length - s < 0.05)
     setGoal(
       streetTrip
@@ -497,25 +699,139 @@ function jump(n, detail = false) {
   if (n === fork && goal.to !== start) yaw = goal.to === chinatown ? -1.12 : -0.54
   if (n === pvm && goal.to !== start) yaw = Math.PI
   dialog.close()
+  dismissWelcome()
+  if (detail === 'eaton-desjardins' || detail === 'eaton-chinatown' || detail === 'rail') {
+    setMode('guided')
+  }
+  resetRun(n.mark || nearest(pos).edge.section.name)
   refresh()
 }
-function openMap() {
+function openMap(revealRoute = false) {
+  dismissWelcome()
+  closeMenus()
   if (dialog.open) {
     dialog.close()
     return
   }
-  options.hidden = true
   keys.clear()
-  updateMap(pos, yaw, goal.to, palTrip, armesTrip, guyTrip, desTrip, streetTrip)
+  const showPath = mode === 'guided' || revealRoute || mapRouteReveal || hintPulseLeft > 0
+  if (dirty) route()
+  updateMap(pos, yaw, goal.to, palTrip, armesTrip, guyTrip, desTrip, streetTrip, showPath, trip)
   dialog.showModal()
 }
 buildMap(jump)
-$('#map').onclick = openMap
+// Populate modes and curated routes in the setup card.
+{
+  const grid = $('#modeGrid')
+  for (const m of MODES) {
+    const b = document.createElement('button')
+    b.dataset.mode = m.id
+    if (m.id === mode) b.className = 'active'
+    b.innerHTML = '<strong>' + m.label + '</strong><span>' + m.short + '</span>'
+    b.onclick = () => setMode(m.id)
+    grid.append(b)
+  }
+  const list = $('#challengeList')
+  CHALLENGES.forEach((c, i) => {
+    const b = document.createElement('button')
+    if (i === activeChallengeIdx) b.className = 'selected'
+    b.innerHTML =
+      '<strong>' +
+      c.title +
+      '</strong><span>' +
+      c.blurb +
+      '</span><small>' +
+      distance(challengeLength(c)) +
+      '</small>'
+    b.onclick = () => {
+      activeChallengeIdx = i
+      for (const [j, el] of [...list.children].entries()) el.classList.toggle('selected', j === i)
+      startChallenge(i, mode)
+    }
+    list.append(b)
+  })
+}
+function openModeMenu() {
+  options.hidden = true
+  if (!modeMenu.hidden) {
+    closeMenus()
+    return
+  }
+  modeMenu.replaceChildren()
+  const head1 = document.createElement('div')
+  head1.className = 'menuHead'
+  head1.textContent = 'Mode'
+  modeMenu.append(head1)
+  for (const m of MODES) {
+    const b = document.createElement('button')
+    b.role = 'menuitemradio'
+    if (m.id === mode) b.className = 'active'
+    b.innerHTML = '<strong>' + m.label + '</strong><span>' + m.short + '</span>'
+    b.onclick = () => {
+      const wasGuided = mode === 'guided'
+      setMode(m.id)
+      if (m.id !== 'guided' && (wasGuided || m.id === 'timed' || m.id === 'notouch')) {
+        if (dirty) route()
+        resetRun(nearest(pos).edge.section.name)
+        refresh()
+      }
+    }
+    modeMenu.append(b)
+  }
+  const hr = document.createElement('hr')
+  modeMenu.append(hr)
+  const head2 = document.createElement('div')
+  head2.className = 'menuHead'
+  head2.textContent = 'Routes'
+  modeMenu.append(head2)
+  const pickBtn = document.createElement('button')
+  pickBtn.innerHTML = '<strong>Choose a route…</strong><span>Curated X → Y runs and trials</span>'
+  pickBtn.onclick = () => {
+    closeMenus()
+    syncModeGrid()
+    $('#welcome').hidden = false
+  }
+  const randBtn = document.createElement('button')
+  randBtn.innerHTML = '<strong>Random X → Y</strong><span>Drop into a random landmark pair</span>'
+  randBtn.onclick = () => startRandom(mode)
+  modeMenu.append(pickBtn, randBtn)
+  modeMenu.hidden = false
+  $('#modeBtn').setAttribute('aria-expanded', 'true')
+}
+$('#shuffleBtn').onclick = () => startRandom(mode)
+$('#startRun').onclick = () => startChallenge(activeChallengeIdx, mode)
+$('#welcomeClose').onclick = dismissWelcome
+$('#modeBtn').onclick = openModeMenu
+$('#hintBtn').onclick = openHintCard
+$('#toastHint').onclick = openHintCard
+$('#toastGuide').onclick = () => setMode('guided')
+$('#toastClose').onclick = () => {
+  toastDismissed = true
+  $('#hintToast').hidden = true
+}
+$('#hintClose').onclick = () => ($('#hintCard').hidden = true)
+$('#hintArrowBtn').onclick = () => {
+  hintPulseLeft = 10
+  $('#hintCard').hidden = true
+  refresh()
+}
+$('#hintMapBtn').onclick = () => {
+  mapRouteReveal = true
+  $('#hintCard').hidden = true
+  openMap(true)
+}
+$('#hintGuideBtn').onclick = () => setMode('guided')
+$('#nextChallenge').onclick = () => startChallenge(activeChallengeIdx + 1, isManualMode() ? mode : 'explore')
+$('#randomArrival').onclick = () => startRandom(isManualMode() ? mode : 'explore')
+$('#keepExploring').onclick = () => ($('#arrival').hidden = true)
+$('#map').onclick = () => openMap(false)
 $('#close').onclick = () => dialog.close()
 dialog.onclick = (e) => {
   if (e.target === dialog) dialog.close()
 }
 $('#dest').onclick = () => {
+  modeMenu.hidden = true
+  $('#modeBtn').setAttribute('aria-expanded', 'false')
   if (!options.hidden) {
     options.hidden = true
     return
@@ -567,9 +883,18 @@ document.addEventListener('keydown', (e) => {
     syncSoundBtn()
     return
   }
+  if (key === 'g' && !e.repeat && !dialog.open) {
+    dismissWelcome()
+    openModeMenu()
+    return
+  }
+  if (key === 'i' && !e.repeat && !dialog.open && isManualMode()) {
+    openHintCard()
+    return
+  }
   if (key === 'm' && !e.repeat) {
     e.preventDefault()
-    openMap()
+    openMap(false)
     return
   }
   if (dialog.open) return
@@ -578,7 +903,10 @@ document.addEventListener('keydown', (e) => {
     return
   }
   if (key === 'escape') {
-    options.hidden = true
+    closeMenus()
+    $('#hintCard').hidden = true
+    dismissWelcome()
+    $('#arrival').hidden = true
     document.body.classList.remove('hidden')
     return
   }
@@ -587,6 +915,8 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault()
     if (!e.repeat) toggle()
   }
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(key))
+    dismissWelcome()
   keys.add(key)
 })
 document.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
@@ -596,7 +926,8 @@ window.addEventListener('blur', () => {
   joyX = joyY = 0
 })
 canvas.onpointerdown = (e) => {
-  options.hidden = true
+  closeMenus()
+  dismissWelcome()
   drag = { x: e.clientX, y: e.clientY }
   canvas.setPointerCapture(e.pointerId)
 }
@@ -648,7 +979,8 @@ export async function boot() {
   }
   if (status) status.textContent = 'Building the walk…'
   const { scene, camera, draw, resize } = setupRenderer(canvas),
-    animate = world(scene, atlas, stationAtlas, crowd)
+    animate = world(scene, atlas, stationAtlas, crowd),
+    floorArrow = createFloorArrow(scene)
   if (!crowdInlined) {
     crowdPromise
       .then((loaded) => animate.attachCrowd(loaded))
@@ -662,24 +994,42 @@ export async function boot() {
   route()
   const params = new URLSearchParams(location.search)
   const entry = params.get('walk') ?? document.documentElement.dataset.walk
-  if (entry === 'eaton-desjardins' || entry === 'eaton-chinatown' || entry === 'saint-urbain-atrium') {
-    const reverse = entry === 'saint-urbain-atrium'
-    const detail = reverse ? 'street-return' : entry
-    jump(reverse ? door : start, detail)
-    // The review guide links to metres along the actual through itinerary.
-    // Re-route here so the mini-map doesn't draw a line back to Eaton.
-    const metres = Number(params.get('at'))
-    if (metres > 0 && metres < trip.length) {
-      const locationOnWalk = trip.sample(metres)
-      jump(locationOnWalk, detail)
-      // Match the crowd one would see after walking here from the start.
-      clock = metres / 1.4
-    }
+  if (entry) {
+    mode = 'guided'
+    if (entry === 'palais') jump(palais, 'armes')
+    else if (
+      entry === 'eaton-desjardins' ||
+      entry === 'eaton-chinatown' ||
+      entry === 'saint-urbain-atrium'
+    ) {
+      const reverse = entry === 'saint-urbain-atrium'
+      const detail = reverse ? 'street-return' : entry
+      jump(reverse ? door : start, detail)
+      // The review guide links to metres along the actual through itinerary.
+      // Re-route here so the mini-map doesn't draw a line back to Eaton.
+      const metres = Number(params.get('at'))
+      if (metres > 0 && metres < trip.length) {
+        const locationOnWalk = trip.sample(metres)
+        jump(locationOnWalk, detail)
+        // Match the crowd one would see after walking here from the start.
+        clock = metres / 1.4
+      }
+    } else if (entry === 'saint-urbain') jump(door)
+    else if (entry === 'chinatown') jump(atrium, 'street')
+    else if (entry === 'desjardins') jump(atrium, 'des')
+    else if (entry === 'guy-favreau') jump(armes, 'guy')
+    setMode('guided')
+  } else {
+    // Default launch at Centre Eaton with the mode & route picker.
+    const c = CHALLENGES[0]
+    jump(c.from, c.detail)
+    goal = goals[c.goalIndex]
+    route()
+    ;[yaw, pitch] = lookAhead()
+    resetRun(c.from.mark)
+    setMode('explore')
+    $('#welcome').hidden = false
   }
-  if (entry === 'saint-urbain') jump(door)
-  if (entry === 'chinatown') jump(atrium, 'street')
-  if (entry === 'desjardins') jump(atrium, 'des')
-  if (entry === 'guy-favreau') jump(armes, 'guy')
   refresh()
   let cameraOffset = 0,
     passOffset = 0
@@ -699,13 +1049,14 @@ export async function boot() {
         const step = (1.4 * dt * speed) / Math.max(1, Math.hypot(fw, rt))
         const x = pos.x,
           z = pos.z
-        move(
-          pos,
-          step * (rt * Math.cos(yaw) - fw * Math.sin(yaw)),
-          step * (-fw * Math.cos(yaw) - rt * Math.sin(yaw)),
-        )
+        const dx = step * (rt * Math.cos(yaw) - fw * Math.sin(yaw)),
+          dz = step * (-fw * Math.cos(yaw) - rt * Math.sin(yaw))
+        const intended = Math.hypot(dx, dz)
+        move(pos, dx, dz)
         const moved = Math.hypot(pos.x - x, pos.z - z)
+        if (intended > 0.01 && moved < intended * 0.68) recordBump('wall')
         steps += moved
+        runWalked += moved
         moving = moved > 0.0005
         dirty = true
       } else if (playing) {
@@ -737,8 +1088,54 @@ export async function boot() {
       cameraOffset += (lift + sway - cameraOffset) * (1 - Math.exp(-23 * dt))
       camera.position.set(pos.x, pos.y + 1.64 + cameraOffset, pos.z)
       camera.rotation.set(pitch, yaw, 0, 'YXZ')
-      track(pos, yaw, trip, goal.to)
+      if (hintPulseLeft > 0) hintPulseLeft = Math.max(0, hintPulseLeft - dt)
+      if (bumpCooldown > 0) bumpCooldown = Math.max(0, bumpCooldown - dt)
+      if (bumpToastLeft > 0) {
+        bumpToastLeft = Math.max(0, bumpToastLeft - dt)
+        if (bumpToastLeft === 0) $('#bumpToast').hidden = true
+      }
+      const activePlay = $('#welcome').hidden && $('#arrival').hidden
+      if (isManualMode() && activePlay && !runDone) {
+        runTime += dt
+        const rem = Math.max(0, trip.length - s)
+        if (rem < runBestDist - 3) {
+          runBestDist = rem
+          runStuckTime = 0
+          toastDismissed = false
+          $('#hintToast').hidden = true
+        } else if (moving) {
+          runStuckTime += dt
+        }
+        const offTrack = rem > runBestDist + 22
+        if (!toastDismissed && $('#hintCard').hidden && (offTrack || runStuckTime > 22)) {
+          $('#hintToastMsg').textContent = offTrack ? 'Going the wrong way?' : 'Need a hint?'
+          $('#hintToast').hidden = false
+        }
+        if (rem < 7.5 && runWalked > 25) showArrival()
+      }
+      const showGuide = (mode === 'guided' || hintPulseLeft > 0) && activePlay && trip.length - s > 2
+      const compass = $('#compass')
+      compass.hidden = !showGuide
+      if (showGuide) {
+        const delta = wayfinderBearing(pos, yaw, trip, s)
+        $('#compassArrow').style.transform = 'rotate(' + ((-delta * 180) / Math.PI).toFixed(1) + 'deg)'
+        $('#compassDir').textContent = turnPhrase(delta)
+        const nextMark = trip.marks.find((m) => m.s > s + 6)
+        $('#compassSub').textContent =
+          (nextMark?.node.mark || goal.name) + ' · ' + distance(Math.max(1, (nextMark?.s ?? trip.length) - s))
+        const pulseEl = $('#compassPulse')
+        if (isManualMode() && hintPulseLeft > 0) {
+          pulseEl.hidden = false
+          pulseEl.textContent = Math.ceil(hintPulseLeft) + 's'
+        } else {
+          pulseEl.hidden = true
+        }
+      }
+      floorArrow.update(showGuide, clock, trip, s)
+      track(pos, yaw, trip, goal.to, mode === 'guided' || hintPulseLeft > 0)
       const passing = animate(clock, pos)
+      if (mode === 'notouch' && activePlay && moving && animate.nearestPerson < 0.64)
+        recordBump('person')
       passOffset = passing || passOffset * Math.exp(-10 * dt)
       camera.position.x += passOffset
       sound.update(clock, pos, nearest(pos).edge, moving, speed, steps)
