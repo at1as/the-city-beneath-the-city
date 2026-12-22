@@ -234,6 +234,9 @@ footer {
 #hint span {
   margin: 0 7px;
 }
+.dockWrap {
+  position: relative;
+}
 #dock,
 #options {
   background: var(--panel);
@@ -292,7 +295,6 @@ footer {
 }
 #options {
   position: absolute;
-  bottom: calc(100% - 20px);
   left: 0;
   width: 276px;
 }
@@ -328,7 +330,7 @@ footer {
 .hidden #show:hover {
   opacity: 1;
 }
-dialog {
+#mapDialog {
   background: #f7f5ed;
   color: #152829;
   width: min(1130px, 95vw);
@@ -337,14 +339,14 @@ dialog {
   border-radius: 20px;
   padding: clamp(16px, 2.1vw, 35px);
 }
-dialog::backdrop {
+#mapDialog::backdrop {
   background: #0b1316ae;
   backdrop-filter: blur(10px);
 }
-dialog .tag b {
+#mapDialog .tag b {
   color: #687673;
 }
-dialog .tag i {
+#mapDialog .tag i {
   background: #f08738;
 }
 .title {
@@ -489,7 +491,10 @@ h3 {
     border-radius: 100%;
     touch-action: none;
   }
-  body:has(#introCard:not([hidden]), #welcome:not([hidden])) #stick {
+  body:has(
+    dialog[open],
+    :is(#introCard, #hintCard, #options, #modeMenu, #arrival):not([hidden])
+  ) #stick {
     display: none;
   }
   #stick div {
@@ -501,9 +506,6 @@ h3 {
   #hint,
   kbd {
     display: none;
-  }
-  #options {
-    bottom: 105%;
   }
 }
 @media (max-width: 820px) {
@@ -565,9 +567,6 @@ h3 {
   }
   #speed {
     width: 38px;
-  }
-  #options {
-    bottom: 105%;
   }
   h1 {
     max-width: 64vw;
@@ -706,10 +705,10 @@ h3 {
   }
 }
 
-dialog.detail .networkOnly,
-dialog:not(.detail) .detailOnly,
-dialog.detail #grid #stops,
-dialog:not(.detail) #grid #waypoints.detailOnly {
+#mapDialog.detail .networkOnly,
+#mapDialog:not(.detail) .detailOnly,
+#mapDialog.detail #grid #stops,
+#mapDialog:not(.detail) #grid #waypoints.detailOnly {
   display: none;
 }
 :is(#areaSwitch, #legSwitch) {
@@ -914,11 +913,11 @@ dialog:not(.detail) #grid #waypoints.detailOnly {
 #landmarkToast[hidden],
 #bumpToast[hidden],
 #introCard[hidden],
-#aboutModal[hidden],
+#aboutModal:not([open]),
 #hintToast[hidden],
 #hintCard[hidden],
 #modeMenu[hidden],
-#welcome[hidden],
+#welcome:not([open]),
 #arrival[hidden],
 #hintBtn[hidden],
 #compassPulse[hidden] {
@@ -993,7 +992,6 @@ dialog:not(.detail) #grid #waypoints.detailOnly {
 }
 #modeMenu {
   position: absolute;
-  bottom: calc(100% - 14px);
   left: 50%;
   transform: translateX(-50%);
   width: min(310px, calc(100vw - 24px));
@@ -1095,6 +1093,20 @@ dialog:not(.detail) #grid #waypoints.detailOnly {
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
+}
+#aboutModal,
+#welcome {
+  margin: 0;
+  border: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  color: inherit;
+}
+#aboutModal::backdrop,
+#welcome::backdrop {
+  background: transparent;
 }
 #aboutModal {
   position: fixed;
@@ -1587,9 +1599,12 @@ dialog:not(.detail) #grid #waypoints.detailOnly {
   margin: 8px 0;
 }
 
-#options {
-  max-height: calc(100dvh - 165px);
-  overflow: auto;
+#options,
+#modeMenu {
+  bottom: calc(100% + 6px);
+  max-height: calc(100dvh - var(--edge) - 88px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 @media (min-width: 821px) {
   #grid:has(:is(#vicSources, #palSources, #armesSources, #guySources, #desSources):not([hidden]))

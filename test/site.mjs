@@ -20,7 +20,7 @@ assert.equal(Buffer.from(embedded[1], 'base64').toString(), text)
 const files = new Set([notices, 'cover.jpg', ...readdirSync('dist/assets').map(file => 'assets/' + file)])
 const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-unsafe-swiftshader'] })
 
-async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = false, missing = false } = {}) {
+async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = false, missing = false, failScript = false } = {}) {
   const page = await browser.newPage({
     viewport: { width: phone || (js ? 900 : 390), height: phone === 390 ? 844 : 680 },
     isMobile: !!phone, hasTouch: !!phone,
@@ -49,6 +49,10 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
     const name = request.slice(root.length)
     if (request.startsWith(root) && files.has(name)) {
       // The isolation checks only need the head, not a second WebGL scene.
+      if (failScript && name.endsWith('.js')) {
+        failScript = false
+        return route.abort()
+      }
       if (missing && name.endsWith('.webp')) return route.abort()
       if (!play && !missing && name.endsWith('.js')) return route.fulfill({ body: '', contentType: 'text/javascript' })
       assets.push(name)
@@ -57,7 +61,14 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
     external.push(request)
     return route.abort()
   })
+  const retryScript = failScript
   await page.goto(url, { timeout: 90000 })
+  if (retryScript) {
+    await page.waitForSelector('#launchHelp')
+    assert.match(await page.textContent('#launchAdvice'), /download/)
+    await Promise.all([page.waitForEvent('load'), page.tap('#retry')])
+    assert.equal(page.url(), url)
+  }
   if (missing) {
     await page.waitForSelector('#launchHelp')
     assert.match(await page.textContent('#launchAdvice'), /connection/)
@@ -69,7 +80,7 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
     assert.equal(await page.isVisible('#openGame'), false)
     assert.equal(assets.some(name => /\.(bin|webp)$/.test(name)), false)
     await page.keyboard.press('m')
-    assert.equal(await page.isVisible('dialog'), false)
+    assert.equal(await page.isVisible('#mapDialog'), false)
     await Promise.all([page.waitForEvent('load'), page.tap('#retry')])
     assert.equal(page.url(), url)
   }
@@ -89,13 +100,60 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
     await page.touchscreen.tap(hit.x, hit.y)
     await page.waitForSelector('#introCard', { state: 'hidden' })
     assert.ok(await page.isVisible('#stick'))
+    if (phone === 375) {
+      // The joystick used to cover the label even when the row centre worked.
+      await page.tap('#dest')
+      assert.equal(await page.isVisible('#stick'), false)
+      await page.getByRole('button', { name: /Palais des congrès/ }).tap({ position: { x: 52, y: 22 } })
+      assert.equal(await page.textContent('#goal'), 'Palais des congrès')
+      await page.setViewportSize({ width: 320, height: 568 })
+      await page.tap('#hintBtn')
+      assert.equal(await page.isVisible('#stick'), false)
+      await page.tap('#hintArrowBtn')
+      assert.ok(await page.isHidden('#hintCard'))
+      assert.ok(await page.isVisible('#stick'))
+      for (const [width, height] of [[568, 320], [667, 375], [844, 390]]) {
+        await page.setViewportSize({ width, height })
+        await page.tap('#modeBtn')
+        const menu = page.locator('#modeMenu')
+        const bounds = await menu.boundingBox()
+        assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= height)
+        await menu.locator('button').last().scrollIntoViewIfNeeded()
+        await menu.locator('button').first().tap()
+        assert.equal(await page.textContent('#modeLabel'), 'Find your way')
+      }
+    }
   } else if (play) {
-    await page.click('#info')
+    await page.keyboard.press('Tab')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'map')
+    await page.click('#introGuided')
+    assert.equal(await page.textContent('#modeLabel'), 'Guided')
+    assert.equal(await page.textContent('#play span'), 'Pause')
+    await page.click('#play')
+    await page.focus('#map')
+    await page.keyboard.press('Space')
+    assert.ok(await page.isVisible('#mapDialog'))
+    assert.equal(await page.textContent('#play span'), 'Walk')
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('#mapDialog', { state: 'hidden' })
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'map')
+    await page.focus('#info')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('Tab')
+    assert.ok(await page.evaluate(() => document.querySelector('#aboutModal').contains(document.activeElement)))
     const link = page.locator('.aboutLinks a[download]')
     assert.equal(await link.getAttribute('href'), './' + notices)
     assert.equal(await link.evaluate(async a => (await fetch(a.href)).text()), text)
     await page.click('#aboutClose')
-    await page.click('#introGuided')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'info')
+    await page.keyboard.press('g')
+    await page.locator('#modeMenu button').nth(4).click()
+    await page.keyboard.press('w')
+    assert.ok(await page.evaluate(() => document.querySelector('#welcome').contains(document.activeElement)))
+    await page.keyboard.press('Escape')
+    await page.waitForSelector('#welcome', { state: 'hidden' })
+    await page.focus('#view')
+    await page.keyboard.press('Space')
     assert.equal(await page.textContent('#modeLabel'), 'Guided')
     await page.keyboard.press('Shift')
     await page.keyboard.press('m')
@@ -127,7 +185,7 @@ async function visit(url, tracked, { play = false, js = true, phone = 0, noGL = 
 try {
   await visit(home, true, { play: true })
   await visit('http://localhost:4173/', false, { missing: true })
-  await visit('http://localhost:4173/', false, { play: true, phone: 375 })
+  await visit('http://localhost:4173/', false, { play: true, phone: 375, failScript: true })
   await visit('http://localhost:4173/', false, { play: true, phone: 390, noGL: true })
   await visit(home + '?walk=eaton-chinatown&at=2197', true)
   await visit(home + 'index.html', true)
@@ -135,6 +193,7 @@ try {
   await visit('http://localhost:4173/', false)
   await visit('https://games.jasonwillems.com/', false)
   await visit(new URL('/different-project/', home).href, false)
+  console.log('PASS entry script recovery, keyboard dialogs, touch menus and landscape scrolling')
   console.log('PASS touch Start at 375 and 390 px, WebGL fallback and retry, hosted and offline licences')
   console.log('PASS hosted GA4, blocked analytics, preview, no-JS fallback and offline isolation')
 } finally {

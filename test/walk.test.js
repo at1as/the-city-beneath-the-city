@@ -26,6 +26,7 @@ import {
   exitDoors,
 } from '../src/walk/streetPlan.js'
 import { galleryPillars, groundCuts, groundPoint, controls, unit015 } from '../src/walk/eastPlan.js'
+import { CHALLENGES, recordForWalk } from '../src/walk/game.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -66,6 +67,20 @@ import {
   walkable,
 } from '../src/walk/navigation.js'
 import { lonLat, project, registration, residuals, toSheet } from '../src/walk/survey.js'
+
+test('records require a complete challenge from its own start to the matching destination', () => {
+  for (const { from, to, id } of CHALLENGES) {
+    const { x, y, z } = from
+    assert.equal(recordForWalk({ x, y, z }, to), id)
+    const walk = itinerary(from, to)
+    assert.equal(recordForWalk(walk.sample(walk.length - 34), to), undefined)
+    assert.equal(recordForWalk({ x, y: y + 1, z }, to), undefined)
+  }
+  assert.equal(recordForWalk(gallery, chinatown), undefined)
+  assert.equal(recordForWalk(start, plaza), 'eaton-desjardins')
+  assert.equal(recordForWalk(start, chinatown), 'eaton-chinatown')
+})
+
 test('both directions stay inside one navigable surface, including bends, stairs and portals', () => {
   for (const e of edges) {
     // The centre of the paired escalator has just 1.18 m between balustrades.

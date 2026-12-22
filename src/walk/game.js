@@ -244,6 +244,15 @@ export function createFloorArrow(scene) {
   }
 }
 
+// A map jump, changed destination or mode restart can create a partial walk.
+// Derive eligibility from the endpoints each time, independent of the picker.
+export function recordForWalk(position, destination) {
+  return CHALLENGES.find(
+    ({ from, to }) =>
+      to === destination && from.x === position.x && from.y === position.y && from.z === position.z,
+  )?.id
+}
+
 export function challengeLength(c) {
   return itinerary(c.from, c.to).length
 }

@@ -24,7 +24,7 @@ Both long walks pass through Place Ville Marie, Gare Centrale, Place Bonaventure
 
 ## Run locally
 
-Use Node.js 20.19 or later and a browser with WebGL 2. The Play link points to the production site. Before deployment, use the development server.
+Use Node.js 20.19 or later and a browser with WebGL 2.
 
 ```sh
 npm ci

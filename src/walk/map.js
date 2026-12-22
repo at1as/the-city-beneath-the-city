@@ -662,7 +662,7 @@ let onGuyPlan
 let onStreetPlan
 let onArmesPlan, onPalaisPlan, onVictoriaPlan, onStationPlan, onBonaPlan, landmarks, current
 function showDetail(show) {
-  $('dialog').classList.toggle('detail', show)
+  $('#mapDialog').classList.toggle('detail', show)
   $('#areaSwitch').textContent = show
     ? 'All routes · 2.3 km'
     : onGuyPlan
@@ -723,7 +723,7 @@ function buildDetail(jump) {
     if (refs.childElementCount) refs.append(' · ')
     refs.append(link)
   }
-  $('#areaSwitch').onclick = () => showDetail(!$('dialog').classList.contains('detail'))
+  $('#areaSwitch').onclick = () => showDetail(!$('#mapDialog').classList.contains('detail'))
   $('#legSwitch').onchange = ({ target }) => {
     drawDetail(
       target.value === 'rail',

@@ -15,6 +15,7 @@ import {
   buildSignpostHint,
   createFloorArrow,
   challengeLength,
+  recordForWalk,
 } from './game.js'
 import stationUrl from './concourse.webp'
 import merchUrl from './displays.webp'
@@ -41,7 +42,9 @@ import {
 import { $, goals, buildMap, updateMap, track } from './map.js'
 
 const canvas = $('#view'),
-  dialog = $('dialog'),
+  dialog = $('#mapDialog'),
+  aboutModal = $('#aboutModal'),
+  welcome = $('#welcome'),
   options = $('#options'),
   modeMenu = $('#modeMenu')
 const pos = { x: start.x, y: start.y, z: start.z },
@@ -80,8 +83,7 @@ let mode = 'explore',
   runDone = false,
   toastDismissed = false,
   mapRouteReveal = false,
-  suppressArrival = false,
-  activeRouteId = CHALLENGES[0].id,
+  recordRouteId = null,
   lastLandmarkZone = '',
   landmarkToastLeft = 0
 const isManualMode = () => mode !== 'guided'
@@ -311,7 +313,8 @@ function setGoal(g) {
 }
 function resetRun(fromName) {
   runFromName = fromName || nearest(pos).edge.section.name
-  runOptimalDist = trip ? trip.length : 0
+  recordRouteId = recordForWalk(pos, goal.to)
+  runOptimalDist = Math.max(0, trip.length - s)
   runPar = parSeconds(runOptimalDist)
   runBestDist = runOptimalDist
   runWalked = 0
@@ -342,6 +345,7 @@ function syncModeGrid() {
   for (const el of $('#modeGrid').children) el.classList.toggle('active', el.dataset.mode === mode)
 }
 function setMode(next) {
+  const restart = next !== 'guided' && (mode === 'guided' || next === 'timed' || next === 'notouch')
   mode = next
   closeMenus()
   if (mode === 'guided') {
@@ -351,16 +355,19 @@ function setMode(next) {
     $('#bumpToast').hidden = true
   } else {
     playing = false
+    if (restart) {
+      route()
+      resetRun(nearest(pos).edge.section.name)
+    }
   }
   syncModeGrid()
   refresh()
 }
 function dismissWelcome() {
-  if (!$('#welcome').hidden) $('#welcome').hidden = true
+  if (welcome.open) welcome.close()
   if (!$('#introCard').hidden) $('#introCard').hidden = true
 }
 function launchRoute(c, chosenMode = mode) {
-  activeRouteId = c.id
   mode = chosenMode
   dismissWelcome()
   closeMenus()
@@ -395,6 +402,7 @@ function recordBump(kind) {
   refresh()
 }
 function openHintCard() {
+  clearInput()
   dismissWelcome()
   closeMenus()
   if (dirty) route()
@@ -406,11 +414,13 @@ function openHintCard() {
   refresh()
 }
 function showArrival() {
-  if (runDone || suppressArrival) return
+  if (runDone) return
   runDone = true
+  clearInput()
+  closeMenus()
   playing = false
   sound.chime()
-  if (isManualMode()) saveCompletion(activeRouteId, runTime, mode === 'notouch' && runBumps === 0)
+  if (isManualMode()) saveCompletion(recordRouteId, runTime, mode === 'notouch' && runBumps === 0)
   let rank = 'Reached'
   if (mode === 'guided') rank = 'Guided'
   else if (mode === 'notouch') rank = runBumps === 0 ? 'Clean run' : runBumps + ' bumps'
@@ -745,7 +755,10 @@ function jump(n, detail = false) {
   }
   if (n === fork && goal.to !== start) yaw = goal.to === chinatown ? -1.12 : -0.54
   if (n === pvm && goal.to !== start) yaw = Math.PI
-  dialog.close()
+  if (dialog.open) {
+    dialog.close()
+    canvas.focus()
+  }
   dismissWelcome()
   if (detail === 'eaton-desjardins' || detail === 'eaton-chinatown' || detail === 'rail') {
     setMode('guided')
@@ -760,7 +773,7 @@ function openMap(revealRoute = false) {
     dialog.close()
     return
   }
-  keys.clear()
+  clearInput()
   const showPath = mode === 'guided' || revealRoute || mapRouteReveal || hintPulseLeft > 0
   if (dirty) route()
   updateMap(pos, yaw, goal.to, palTrip, armesTrip, guyTrip, desTrip, streetTrip, showPath, trip)
@@ -807,6 +820,7 @@ function renderChallengeList() {
   renderChallengeList()
 }
 function openModeMenu() {
+  clearInput()
   options.hidden = true
   if (!modeMenu.hidden) {
     closeMenus()
@@ -822,15 +836,7 @@ function openModeMenu() {
     b.role = 'menuitemradio'
     if (m.id === mode) b.className = 'active'
     b.innerHTML = '<strong>' + m.label + '</strong><span>' + m.short + '</span>'
-    b.onclick = () => {
-      const wasGuided = mode === 'guided'
-      setMode(m.id)
-      if (m.id !== 'guided' && (wasGuided || m.id === 'timed' || m.id === 'notouch')) {
-        if (dirty) route()
-        resetRun(nearest(pos).edge.section.name)
-        refresh()
-      }
-    }
+    b.onclick = () => setMode(m.id)
     modeMenu.append(b)
   }
   const hr = document.createElement('hr')
@@ -844,7 +850,7 @@ function openModeMenu() {
   pickBtn.onclick = () => {
     closeMenus()
     syncModeGrid()
-    $('#welcome').hidden = false
+    openWelcome()
   }
   const randBtn = document.createElement('button')
   randBtn.innerHTML = '<strong>Random X → Y</strong><span>Drop into a random landmark pair</span>'
@@ -871,14 +877,22 @@ $('#introPick').onclick = () => {
   $('#introCard').hidden = true
   syncModeGrid()
   renderChallengeList()
-  $('#welcome').hidden = false
+  openWelcome()
 }
 $('#introClose').onclick = dismissWelcome
-const aboutModal = $('#aboutModal')
-function toggleAbout(open = aboutModal.hidden) {
+function openWelcome() {
   closeMenus()
-  aboutModal.hidden = !open
-  if (open) keys.clear()
+  clearInput()
+  welcome.showModal()
+}
+function toggleAbout(open = !aboutModal.open) {
+  closeMenus()
+  if (open) {
+    clearInput()
+    aboutModal.showModal()
+  } else {
+    aboutModal.close()
+  }
 }
 $('#info').onclick = () => toggleAbout(true)
 $('#aboutClose').onclick = () => toggleAbout(false)
@@ -911,7 +925,7 @@ $('#randomArrival').onclick = () => startRandom(isManualMode() ? mode : 'explore
 $('#pickAnother').onclick = () => {
   $('#arrival').hidden = true
   syncModeGrid()
-  $('#welcome').hidden = false
+  openWelcome()
 }
 $('#arrivalClose').onclick = () => ($('#arrival').hidden = true)
 $('#exploreGo').onclick = () => {
@@ -935,6 +949,7 @@ dialog.onclick = (e) => {
   if (e.target === dialog) dialog.close()
 }
 $('#dest').onclick = () => {
+  clearInput()
   modeMenu.hidden = true
   $('#modeBtn').setAttribute('aria-expanded', 'false')
   if (!options.hidden) {
@@ -983,25 +998,32 @@ document.addEventListener('keydown', (e) => {
   const key = e.key.toLowerCase()
   if (e.metaKey || e.ctrlKey || e.altKey) return
   wakeAudio()
-  if (key === '?' && !e.repeat && !dialog.open) {
+  // Native dialogs handle Escape, Tab, activation and restoring the opener.
+  if (welcome.open) return
+  if (dialog.open) {
+    if (key === 'm' && !e.repeat) {
+      e.preventDefault()
+      dialog.close()
+    }
+    return
+  }
+  if (key === '?' && !e.repeat) {
     toggleAbout()
     return
   }
-  if (!aboutModal.hidden) {
-    if (key === 'escape') toggleAbout(false)
-    return
-  }
+  if (aboutModal.open || e.target.matches('select, input, textarea, [contenteditable]')) return
+  if (key === ' ' && e.target.closest('button, a[href]')) return
   if (key === 'u' && !e.repeat) {
     sound.toggle()
     syncSoundBtn()
     return
   }
-  if (key === 'g' && !e.repeat && !dialog.open) {
+  if (key === 'g' && !e.repeat) {
     dismissWelcome()
     openModeMenu()
     return
   }
-  if (key === 'i' && !e.repeat && !dialog.open && isManualMode()) {
+  if (key === 'i' && !e.repeat && isManualMode()) {
     openHintCard()
     return
   }
@@ -1010,7 +1032,6 @@ document.addEventListener('keydown', (e) => {
     openMap(false)
     return
   }
-  if (dialog.open) return
   if (key === 'shift') {
     if (!e.repeat) cycleSpeed()
     return
@@ -1036,11 +1057,15 @@ document.addEventListener('keydown', (e) => {
   keys.add(key)
 })
 document.addEventListener('keyup', (e) => keys.delete(e.key.toLowerCase()))
-window.addEventListener('blur', () => {
+function clearInput() {
   keys.clear()
   drag = null
-  joyX = joyY = 0
-})
+  if (stickPointer !== null && stick.hasPointerCapture(stickPointer)) {
+    stick.releasePointerCapture(stickPointer)
+  }
+  resetStick()
+}
+window.addEventListener('blur', clearInput)
 canvas.onpointerdown = (e) => {
   window.focus()
   closeMenus()
@@ -1056,12 +1081,15 @@ canvas.onpointermove = (e) => {
 }
 canvas.onlostpointercapture = () => (drag = null)
 const stick = $('#stick')
+let stickPointer = null
 stick.onpointerdown = (e) => {
+  if (stickPointer !== null) return
+  stickPointer = e.pointerId
   stick.setPointerCapture(e.pointerId)
   stick.onpointermove(e)
 }
 stick.onpointermove = (e) => {
-  if (!stick.hasPointerCapture(e.pointerId)) return
+  if (e.pointerId !== stickPointer || !stick.hasPointerCapture(e.pointerId)) return
   const rect = stick.getBoundingClientRect(),
     x = e.clientX - rect.left - rect.width / 2,
     y = e.clientY - rect.top - rect.height / 2
@@ -1070,28 +1098,15 @@ stick.onpointermove = (e) => {
   joyY = -y * f
   stick.firstChild.style.transform = 'translate(' + joyX * 30 + 'px,' + -joyY * 30 + 'px)'
 }
-stick.onlostpointercapture = () => {
+function resetStick() {
+  stickPointer = null
   joyX = joyY = 0
   stick.firstChild.style.transform = 'none'
 }
-const held = (...names) => Number(names.some((k) => keys.has(k)))
-function showLaunchHelp(title, advice) {
-  const loading = $('#loading')
-  for (const el of document.body.children) {
-    if (el !== loading) el.inert = true
-  }
-  $('#loading span').hidden = true
-  $('.loadKeys').remove()
-  $('#launchTitle').textContent = title
-  $('#launchAdvice').textContent = advice
-  $('#retry').onclick = () => location.reload()
-  if (window.self !== window.top) {
-    $('#openGame').href = location.href
-    $('#openGame').hidden = false
-  }
-  $('#launchHelp').hidden = false
-  $('#launchTitle').focus()
+stick.onlostpointercapture = (e) => {
+  if (e.pointerId === stickPointer) resetStick()
 }
+const held = (...names) => Number(names.some((k) => keys.has(k)))
 
 export async function boot() {
   // Check the actual game canvas before downloading textures and the crowd.
@@ -1100,7 +1115,7 @@ export async function boot() {
     renderer = createRenderer(canvas)
   } catch (error) {
     console.error(error)
-    showLaunchHelp(
+    window.showLaunchHelp(
       'This walk needs WebGL 2',
       'Your browser couldn’t start 3D graphics. Enable hardware acceleration or try a different browser or device.',
     )
@@ -1147,7 +1162,6 @@ export async function boot() {
   const params = new URLSearchParams(location.search)
   const entry = params.get('walk') ?? document.documentElement.dataset.walk
   if (entry) {
-    suppressArrival = entry === 'palais'
     mode = 'guided'
     if (entry === 'palais') jump(palais, 'armes')
     else if (
@@ -1175,7 +1189,6 @@ export async function boot() {
   } else {
     // Default launch at Centre Eaton with unobstructed intro card over live 3D concourse.
     const c = CHALLENGES[0]
-    activeRouteId = c.id
     jump(c.from, c.detail)
     goal = goals[c.goalIndex]
     route()
@@ -1191,7 +1204,7 @@ export async function boot() {
   function frame(now) {
     const dt = clamp((now - last) / 1000, 0, 0.2)
     last = now
-    if (!dialog.open && aboutModal.hidden) {
+    if (!dialog.open && !aboutModal.open && !welcome.open) {
       clock += dt * (playing ? speed : 1)
       const fw = held('w', 'arrowup') - held('s', 'arrowdown') + joyY,
         rt = held('d') - held('a') + joyX
@@ -1255,7 +1268,7 @@ export async function boot() {
         landmarkToastLeft = Math.max(0, landmarkToastLeft - dt)
         if (landmarkToastLeft === 0) $('#landmarkToast').hidden = true
       }
-      const activePlay = $('#welcome').hidden && $('#introCard').hidden && $('#arrival').hidden
+      const activePlay = $('#introCard').hidden && $('#arrival').hidden
       if (activePlay && !runDone) {
         if (isManualMode()) {
           runTime += dt
@@ -1327,7 +1340,7 @@ export async function boot() {
   window.addEventListener('pointerdown', wakeAudio, { passive: true })
 }
 boot().catch((err) => {
-  showLaunchHelp(
+  window.showLaunchHelp(
     'The walk couldn’t load',
     location.protocol === 'file:'
       ? 'Try reopening the downloaded file. If this keeps happening, download a fresh copy.'

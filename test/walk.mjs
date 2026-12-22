@@ -424,7 +424,7 @@ try {
   const frame = () => page.locator('#miniPlane').getAttribute('transform')
   const startFrame = await frame()
   await page.locator('#map').click()
-  assert.ok(await page.locator('dialog').isVisible())
+  assert.ok(await page.locator('#mapDialog').isVisible())
   assert.ok(await page.locator('#detailMap').isVisible())
   await capture('shortmap')
   await click('#areaSwitch')
@@ -432,6 +432,7 @@ try {
   await press('m')
   await click('#speed')
   await click('#speed')
+  await page.focus('#view')
   await press('Space')
   let at = 0
   for (const [step, name] of [

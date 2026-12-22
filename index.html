@@ -25,6 +25,38 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:creator" content="@jasonwillems" />
     <link rel="icon" href="./metro.svg" />
+    <script>
+      function showLaunchHelp(title, advice) {
+        const $ = (selector) => document.querySelector(selector)
+        if (!$('#launchHelp')?.hidden) return
+        const loading = $('#loading')
+        for (const el of document.body.children) {
+          if (el !== loading) el.inert = true
+        }
+        $('#loading span').hidden = true
+        $('.loadKeys').remove()
+        $('#launchTitle').textContent = title
+        $('#launchAdvice').textContent = advice
+        $('#retry').onclick = () => location.reload()
+        if (window.self !== window.top) {
+          $('#openGame').href = location.href
+          $('#openGame').hidden = false
+        }
+        $('#launchHelp').hidden = false
+        $('#launchTitle').focus()
+      }
+      // Install this before the module request. A failed download cannot run boot().
+      window.addEventListener('error', (event) => {
+        if (!event.target?.matches?.('script[type="module"]')) return
+        const retry = () => showLaunchHelp(
+          'The game couldn’t start',
+          'The game files didn’t finish downloading. Check your connection and try again.',
+        )
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', retry, { once: true })
+        } else retry()
+      }, true)
+    </script>
     <noscript>
       <style>
         body > :not(noscript), body::after { display: none !important }
@@ -50,7 +82,7 @@
         <p>Enable JavaScript in a browser with WebGL 2 to play or take the guided tour.</p>
       </main>
     </noscript>
-    <canvas id="view" aria-label="Walk through Montréal’s underground city"></canvas>
+    <canvas id="view" tabindex="-1" aria-label="Walk through Montréal’s underground city"></canvas>
     <div id="loading">
       <small>MONTRÉAL · 1:1 UNDERGROUND CITY</small>
       <strong>The City Beneath the City</strong>
@@ -153,25 +185,27 @@
         Drag to look <span>·</span> WASD to walk <span>·</span> M for map <span>·</span> Shift for
         speed
       </div>
-      <div id="dock">
-        <button id="dest" title="Change destination">
-          <small id="distance"></small><strong id="goal"></strong
-          ><svg viewBox="0 0 24 24"><path d="m6 14 6-6 6 6" /></svg>
-        </button>
-        <button id="modeBtn" title="Change mode or route" aria-haspopup="menu" aria-expanded="false">
-          <small>Mode</small><strong id="modeLabel">Find your way</strong
-          ><svg viewBox="0 0 24 24"><path d="m6 14 6-6 6 6" /></svg>
-        </button>
-        <button id="hintBtn" title="Hint (I)">Hint</button>
-        <button id="speed" title="Change speed (Shift)">1×</button>
-        <button id="play">
-          <svg viewBox="0 0 24 24"><path /></svg><span>Walk</span>
-        </button>
+      <div class="dockWrap">
+        <div id="dock">
+          <button id="dest" title="Change destination">
+            <small id="distance"></small><strong id="goal"></strong
+            ><svg viewBox="0 0 24 24"><path d="m6 14 6-6 6 6" /></svg>
+          </button>
+          <button id="modeBtn" title="Change mode or route" aria-haspopup="menu" aria-expanded="false">
+            <small>Mode</small><strong id="modeLabel">Find your way</strong
+            ><svg viewBox="0 0 24 24"><path d="m6 14 6-6 6 6" /></svg>
+          </button>
+          <button id="hintBtn" title="Hint (I)">Hint</button>
+          <button id="speed" title="Change speed (Shift)">1×</button>
+          <button id="play">
+            <svg viewBox="0 0 24 24"><path /></svg><span>Walk</span>
+          </button>
+        </div>
+        <div id="options" hidden></div>
+        <div id="modeMenu" hidden role="menu" aria-label="Mode and route selector"></div>
       </div>
-      <div id="options" hidden></div>
-      <div id="modeMenu" hidden role="menu" aria-label="Mode and route selector"></div>
     </footer>
-    <section id="aboutModal" hidden role="dialog" aria-modal="true" aria-label="About The City Beneath the City">
+    <dialog id="aboutModal" aria-label="About The City Beneath the City">
       <div class="aboutCard">
         <div class="welcomeHead">
           <span class="tag"><i></i>MONTRÉAL <b>· RÉSO</b></span>
@@ -228,8 +262,8 @@
           </span>
         </div>
       </div>
-    </section>
-    <section id="welcome" hidden aria-label="Choose mode and route">
+    </dialog>
+    <dialog id="welcome" aria-label="Choose mode and route">
       <div class="welcomeCard">
         <div class="welcomeHead">
           <span class="tag"><i></i>RÉSO <b>MONTRÉAL</b></span>
@@ -252,7 +286,7 @@
           <span class="welcomeTip">WASD to walk · Drag to look · M for map</span>
         </div>
       </div>
-    </section>
+    </dialog>
     <section id="arrival" hidden aria-live="polite" aria-label="Destination reached">
       <div class="arrivalCard">
         <div class="welcomeHead">
@@ -283,7 +317,7 @@
     </section>
     <div id="stick"><div></div></div>
     <button id="show" aria-label="Show controls">Show controls</button>
-    <dialog>
+    <dialog id="mapDialog" aria-label="Walking routes">
       <div class="title">
         <div>
           <span class="tag"><i></i>RÉSO <b>MONTRÉAL</b></span>
