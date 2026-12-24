@@ -18,7 +18,8 @@ const upper = atrium.y,
   lower = des.y,
   mall = plaza.y,
   deck = mall + 5.06
-export function buildDesjardins({
+export async function buildDesjardins({
+  pause,
   scene,
   B,
   C,
@@ -1158,10 +1159,15 @@ export function buildDesjardins({
     finish()
   }
   gallery()
+  await pause()
   tunnel()
+  await pause()
   lowerHall()
+  await pause()
   shops()
+  await pause()
   fixtures()
+  await pause()
   square()
   return buildFountain(scene, mall)
 }

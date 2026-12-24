@@ -224,7 +224,108 @@ async function visit(url, tracked, { play = false, pick = false, js = true, phon
   await page.close()
 }
 
+// Use a real touch start with held requests. Both language selection and
+// connection recovery must work independently of the WebGL module.
+async function frenchMobile() {
+  const page = await browser.newPage({
+    locale: 'fr-CA', isMobile: true, hasTouch: true, viewport: { width: 320, height: 568 },
+  })
+  const url = 'http://localhost:4173/?campaign=local#montreal'
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  let modules = 0
+  let release
+  const gate = new Promise(resolve => { release = resolve })
+  await page.route('**/*', async route => {
+    if (route.request().isNavigationRequest()) {
+      return route.fulfill({ body: index, contentType: 'text/html; charset=utf-8' })
+    }
+    const name = new URL(route.request().url()).pathname.slice(1)
+    if (!files.has(name)) return route.abort()
+    if (name.endsWith('.js')) {
+      if (++modules === 1) return route.abort()
+      await gate
+    }
+    if (name.endsWith('.bin')) return route.abort()
+    return route.fulfill({ path: 'dist/' + name })
+  })
+  await page.goto(url)
+  await page.waitForSelector('#loading.choosing')
+  const lang = () => page.getAttribute('html', 'lang')
+  const opening = '#loading [data-language]'
+  assert.equal(await lang(), 'fr-CA')
+  assert.equal(await page.textContent('#loading h1'), 'La ville sous la ville')
+  assert.equal(await page.textContent('#introGuided'), 'Visite guidée')
+  await page.tap(opening)
+  assert.equal(await lang(), 'en-CA')
+  assert.match(page.url(), /campaign=local&lang=en#montreal/)
+  await page.goto(url)
+  assert.equal(await lang(), 'en-CA')
+  await page.goto(url.replace('#', '&lang=fr#'))
+  assert.equal(await lang(), 'fr-CA')
+  assert.equal(modules, 0)
+  await page.tap('#introStart')
+  await page.waitForSelector('#launchHelp')
+  assert.match(await page.innerText('#launchAdvice'), /téléchargement/)
+  assert.ok(await page.isHidden('.loadMeter'))
+  await Promise.all([page.waitForEvent('load'), page.tap('#retry')])
+  await page.waitForSelector('#loading.choosing')
+  await page.evaluate(() => document.fonts.ready)
+  const start = await page.locator('#introStart').boundingBox()
+  assert.ok(start.y + start.height <= 568 && start.x + start.width <= 320)
+  const top = () => page.locator('#loading h1').evaluate(el => el.getBoundingClientRect().top)
+  const before = await top()
+  await page.tap('#introStart')
+  assert.ok(await page.isVisible('#loadProgress'))
+  assert.equal(await page.textContent('#loadStatus'), 'Chargement du jeu…')
+  assert.ok(Math.abs(await top() - before) < 2, 'The cover should stay put on tap')
+  await page.tap(opening)
+  assert.equal(await page.textContent('#loadStatus'), 'Loading the game…')
+  await page.tap(opening)
+  release()
+  await page.locator('#loading').waitFor({ state: 'detached', timeout: 90000 })
+  assert.equal(await page.textContent('#modeLabel'), 'Libre')
+  assert.match(await page.textContent('#next'), /Niveau Tunnel · .*sud/)
+  assert.equal(await page.getAttribute('#map', 'aria-label'), 'Agrandir le plan')
+  await page.tap('#speed')
+  await page.tap('#hintBtn')
+  assert.match(await page.textContent('#hintText'), /Prochain repère/)
+  await page.tap('#info')
+  await page.tap('#aboutModal [data-language]')
+  assert.match(await page.textContent('#hintText'), /Head toward/)
+  assert.equal(await page.textContent('#speed'), '4×')
+  await page.tap('#aboutModal [data-language]')
+  await page.tap('#aboutCloseTop')
+  await page.tap('#map')
+  for (const value of ['eaton', 'rail', 'bona', 'vic', 'pal', 'armes', 'guy', 'des', 'street']) {
+    await page.selectOption('#legSwitch', value)
+    assert.match(await page.innerText('#metres'), /Tronçon/i)
+    assert.match(await page.textContent('#alignment'), /\d,\d/)
+    assert.doesNotMatch(await page.innerText('#mapDialog'), /\b(shops|stairs|walk|left|right|your|glass|outside|chinatown)\b/i)
+  }
+  assert.match(await page.innerText('#mapDialog h2'), /Quartier chinois/)
+  await page.tap('#areaSwitch')
+  assert.match(await page.textContent('#fullWalks'), /2,36 km/)
+  await page.tap('#close')
+  await page.tap('#modeBtn')
+  await page.locator('#modeMenu button').nth(4).tap()
+  assert.match(await page.textContent('#challengeList'), /Quartier chinois/)
+  assert.match(await page.textContent('#modeGrid'), /Sans contact/)
+  await page.locator('#modeGrid button').nth(1).tap()
+  await page.locator('#challengeList button').last().tap()
+  await page.waitForSelector('#compass')
+  const compass = await page.locator('#compass').boundingBox()
+  const stick = await page.locator('#stick').boundingBox()
+  assert.ok(stick.x + stick.width <= compass.x, 'The compass should clear the joystick')
+  assert.equal(await page.textContent('#goal'), 'Quartier chinois')
+  assert.equal(modules, 2, 'Switching language should never re-download the game')
+  assert.deepEqual(errors, [])
+  await page.close()
+}
+
 try {
+  await frenchMobile()
+  console.log('PASS Québec French, language changes, delayed mobile start, retry and all nine map legs')
   await visit(home, true, { play: true })
   await visit('http://localhost:4173/', false, { play: true, pick: true })
   await visit('http://localhost:4173/', false, { missing: true })

@@ -131,6 +131,7 @@ export function stage(scene) {
   const groups = new Map(),
     shared = new Map()
   const spot = fade()
+  const transform = new T.Matrix4(), rotation = new T.Euler(), tint = new T.Color()
   const materials = {
     concrete: stone('#a69c90', 3, 2, '#584f42', 39),
     orange: stone('#f26120', 14, 9, '#97350d', 22),
@@ -161,12 +162,13 @@ export function stage(scene) {
     if (!alphaBlend) shared.get(id).onBeforeCompile = interior
     const key = id + ':' + Math.floor(z / 32) + ':' + Math.floor(x / 32)
     if (!groups.has(key)) groups.set(key, { mat: shared.get(id), geos: [] })
-    geo.applyQuaternion(new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz, 'YXZ')))
-    geo.translate(x, y, z)
+    // Apply rotation and placement in one pass over the vertices.
+    transform.makeRotationFromEuler(rotation.set(rx, ry, rz, 'YXZ')).setPosition(x, y, z)
+    geo.applyMatrix4(transform)
     const n = geo.attributes.normal,
       v = geo.attributes.position
-    const color = new T.Color(col),
-      colors = []
+    const color = tint.set(col)
+    const colors = new T.BufferAttribute(new Float32Array(n.count * 3), 3)
     for (let i = 0; i < n.count; i++) {
       const top = n.getY(i)
       let factor = lit
@@ -176,19 +178,21 @@ export function stage(scene) {
           : top < -0.85
             ? 0.41
             : 0.67 + 0.1 * n.getZ(i) - 0.1 * n.getX(i)
-      colors.push(color.r * factor, color.g * factor, color.b * factor)
+      colors.setXYZ(i, color.r * factor, color.g * factor, color.b * factor)
     }
-    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+    geo.setAttribute('color', colors)
     if (!geo.index) geo.setIndex(Array.from({ length: v.count }, (_, i) => i))
     groups.get(key).geos.push(geo)
   }
   function box(x, y, z, w, h, d, c, ry = 0, rx = 0, rz = 0, lit = false) {
     if (!Number.isFinite(x + y + z + w + h + d + ry + rx + rz))
       throw new Error('Invalid box dimensions or rotation at ' + [x, y, z].join(', '))
-    add(unit.clone().scale(w, h, d), x, y, z, rx, ry, rz, c, null, lit)
+    // Cloning BoxGeometry/PlaneGeometry rebuilds the primitive from scratch
+    // before copying it. We only need the buffers for the merged mesh.
+    add(new T.BufferGeometry().copy(unit).scale(w, h, d), x, y, z, rx, ry, rz, c, null, lit)
   }
   function plane(x, y, z, w, h, map, ry = 0, c = white, rx = 0, repeat = 0, blend = 0) {
-    const g = square.clone().scale(w, h, 1)
+    const g = new T.BufferGeometry().copy(square).scale(w, h, 1)
     if (repeat) {
       const uv = g.attributes.uv
       for (let i = 0; i < 4; i++) uv.setXY(i, (uv.getX(i) * w) / repeat, (uv.getY(i) * h) / repeat)

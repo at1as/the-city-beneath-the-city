@@ -30,7 +30,8 @@ const pi = Math.PI,
   concrete = '#a69c8d'
 const low = palais.y,
   high = atrium.y
-export function buildFavreau({
+export async function buildFavreau({
+  pause,
   scene,
   stock,
   B,
@@ -1239,11 +1240,17 @@ export function buildFavreau({
     finish()
   }
   city()
+  await pause()
   bridge()
+  await pause()
   descent()
+  await pause()
   tunnel()
+  await pause()
   entrance()
+  await pause()
   shops()
+  await pause()
   hall()
   return (t, eye) => {
     const dx = eye.x - doorway.x,

@@ -49,7 +49,16 @@ const roof = (e) => ceilings[e.kind] ?? 3.4
 const bespokeStreet = (e) => ['exit', 'outside', 'street'].includes(e.kind)
 const room = (e) => ['station', 'plaza', 'riopelle'].includes(e.kind)
 const angle = (e) => Math.atan2(-e.ux, -e.uz)
-export function world(scene, atlas, stationAtlas, crowd = null) {
+export async function world(scene, atlas, stationAtlas, crowd, progress) {
+  // Let input, painting and asset decoding run between batches. A timer also
+  // works in browsers without scheduler.yield and in the offline renderer.
+  let deadline = performance.now() + 16
+  async function pause(step, label) {
+    if (step) progress(step, label)
+    if (globalThis.scheduler?.yield) await scheduler.yield()
+    else await new Promise(resolve => setTimeout(resolve, 0))
+    deadline = performance.now() + 16
+  }
   scene.userData.crowd = crowd
   const {
     box: B,
@@ -408,6 +417,7 @@ export function world(scene, atlas, stationAtlas, crowd = null) {
       }
       grain(g, 12)
     })
+  await pause()
   const opening = firstLeg({
     atlas,
     scene,
@@ -442,6 +452,7 @@ export function world(scene, atlas, stationAtlas, crowd = null) {
     roof,
     opening,
   })
+  await pause()
   const palace = palaisLeg({
     scene,
     local,
@@ -495,7 +506,9 @@ export function world(scene, atlas, stationAtlas, crowd = null) {
     atlas,
     stationAtlas,
   })
+  await pause(4)
   for (const [i, w] of walls.entries()) {
+    if (performance.now() >= deadline) await pause()
     const { e, a, b } = w,
       k = e.kind,
       h = roof(e),
@@ -546,6 +559,7 @@ export function world(scene, atlas, stationAtlas, crowd = null) {
   }
   // The ceiling and floor share the mitered path contour. Fill exposed changes of headroom.
   for (const { poly, e } of cells) {
+    if (performance.now() >= deadline) await pause()
     if (bespokeStreet(e) || onFavreau(e) || onDesjardins(e)) continue
     const h = roof(e),
       k = e.kind,
@@ -691,6 +705,7 @@ export function world(scene, atlas, stationAtlas, crowd = null) {
     exit: ['Sortie Saint-Urbain', 'Guy-Favreau'],
   }
   for (const e of edges) {
+    if (performance.now() >= deadline) await pause()
     if (
       onFirstLeg(e) ||
       onRail(e) ||
@@ -729,6 +744,7 @@ export function world(scene, atlas, stationAtlas, crowd = null) {
     if (e.d > 45) board(e, 11, '↑    ' + route[0], '↑    ' + route[1], 2.66)
   }
   finish()
+  await pause(5, 'Building the walk…')
   opening.build()
   const ficus = art('indoor ficus', 512, 512, (g) => {
     let s = 4127
@@ -787,11 +803,17 @@ export function world(scene, atlas, stationAtlas, crowd = null) {
       }
     }
   }
+  await pause(6)
   rail.build()
+  await pause(7)
   bon.build()
+  await pause(8)
   vic.build()
+  await pause(9)
   palace.build()
-  buildArmes({
+  await pause(10)
+  await buildArmes({
+    pause,
     scene,
     local,
     art,
@@ -808,26 +830,11 @@ export function world(scene, atlas, stationAtlas, crowd = null) {
     stock,
     glazing,
   })
-  const favreau = buildFavreau({
+  await pause(11)
+  const favreau = await buildFavreau({
+    pause,
     scene,
     stock,
-    B,
-    C,
-    R,
-    P,
-    S,
-    G,
-    add,
-    local,
-    finish,
-    art,
-    opening,
-    glazing,
-    discLight,
-    lettering,
-  })
-  const desjardins = buildDesjardins({
-    scene,
     B,
     C,
     R,
@@ -837,6 +844,25 @@ export function world(scene, atlas, stationAtlas, crowd = null) {
     add,
     local,
     finish,
+    art,
+    opening,
+    glazing,
+    discLight,
+    lettering,
+  })
+  await pause(12)
+  const desjardins = await buildDesjardins({
+    pause,
+    scene,
+    B,
+    C,
+    R,
+    P,
+    S,
+    G,
+    add,
+    local,
+    finish,
     stock,
     art,
     opening,
@@ -844,6 +870,7 @@ export function world(scene, atlas, stationAtlas, crowd = null) {
     discLight,
     lettering,
   })
+  await pause(13)
   const east = buildEast({
     scene,
     B,
@@ -859,7 +886,9 @@ export function world(scene, atlas, stationAtlas, crowd = null) {
     S,
     finish,
   })
-  street(scene, art, stock, glazing)
+  await pause()
+  await street(scene, art, stock, glazing, pause)
+  await pause(14, 'Setting up the first view…')
   let people = null
   function attachCrowd(loaded) {
     if (!loaded || people) return

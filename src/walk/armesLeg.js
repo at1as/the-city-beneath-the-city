@@ -116,7 +116,8 @@ function forest(scene, C, S) {
   scene.add(new T.Mesh(mergeGeometries(meshes), mat))
 }
 
-export function buildArmes({
+export async function buildArmes({
+  pause,
   scene,
   local,
   art,
@@ -1244,12 +1245,19 @@ export function buildArmes({
       )
   }
   northWindows()
+  await pause()
   lighting()
+  await pause()
   commerce()
+  await pause()
   boxOffice()
+  await pause()
   doors()
+  await pause()
   landing()
+  await pause()
   mezzanine()
+  await pause()
   bridge()
   finish()
 }

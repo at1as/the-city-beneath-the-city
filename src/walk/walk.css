@@ -73,7 +73,62 @@ canvas:active {
   line-height: 1.55;
   text-wrap: pretty;
 }
-#loading > span {
+.language {
+  margin-left: auto;
+  min-width: 46px;
+  min-height: 40px;
+  border: 1px solid #ffffff60;
+  border-radius: 24px;
+  color: #fffaf0;
+  background: #0b1418dd;
+  font: 600 14px var(--mono);
+}
+#loading .language {
+  position: absolute;
+  top: max(14px, env(safe-area-inset-top));
+  right: max(16px, env(safe-area-inset-right));
+  min-width: 54px;
+  min-height: 44px;
+}
+.language:is(:hover, :focus-visible) { border-color: var(--bright); color: var(--bright); }
+.loadMeter:not([hidden]) {
+  display: grid;
+  align-content: center;
+  align-self: stretch;
+  gap: 10px;
+  min-height: 46px;
+  width: min(100%, 25rem);
+}
+#loadProgress {
+  appearance: none;
+  display: block;
+  background: #ffffff24;
+  border: 0;
+  border-radius: 5px;
+  height: 5px;
+  width: 100%;
+  overflow: hidden;
+  accent-color: var(--bright);
+}
+#loadProgress::-webkit-progress-bar { background: transparent; }
+#loadProgress::-webkit-progress-value { background: var(--bright); }
+#loadProgress::-moz-progress-bar { background: var(--bright); }
+@media (prefers-reduced-motion: no-preference) {
+  #loadProgress::-webkit-progress-value { transition: width .16s ease-out; }
+  /* Show activity even while a single network request is in flight. */
+  #loadStatus::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    margin: 0 9px 1px 0;
+    background: var(--bright);
+    animation: loadingPulse 1.2s ease-in-out alternate infinite;
+  }
+}
+@keyframes loadingPulse { from { opacity: .25; } to { opacity: 1; } }
+#loading .loadMeter {
   font: 500 14px 'DM Sans';
   letter-spacing: 0;
   color: #e4e9e4;
@@ -1539,6 +1594,35 @@ h3 {
     grid-template-columns: 1fr;
   }
 }
+/* Give the destination and mode their own row on narrow touch screens.
+   The bottom row stays in reach even with longer French labels. */
+@media (max-width: 540px) and (orientation: portrait) {
+  #dock {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 5px;
+  }
+  #dest, #modeBtn { grid-column: span 3; min-height: 42px; }
+  #hintBtn, #speed, #play { grid-column: span 2; width: 100%; min-height: 42px; }
+  #dock:has(#hintBtn[hidden]) :is(#speed, #play) { grid-column: span 3; }
+  #dest strong, #modeBtn strong { font-size: 12.5px; white-space: normal; }
+  .dockWrap :is(#modeMenu, #options) { max-height: calc(100dvh - var(--edge) - 148px); }
+  #distance { letter-spacing: 0; }
+  footer { bottom: max(var(--edge), env(safe-area-inset-bottom)); }
+}
+@media (max-width: 540px) and (pointer: coarse) {
+  #stick { bottom: calc(122px + max(16px, env(safe-area-inset-bottom))); }
+  #compass {
+    left: 134px;
+    right: var(--edge);
+    bottom: calc(132px + max(16px, env(safe-area-inset-bottom)));
+    transform: none;
+    width: fit-content;
+    max-width: calc(100vw - 134px - var(--edge));
+    gap: 6px;
+  }
+  .compassText { min-width: 0; overflow-wrap: anywhere; }
+}
 @media (max-width: 440px) {
   .modeGrid {
     grid-template-columns: 1fr;
@@ -1564,10 +1648,20 @@ h3 {
   .title > div {
     flex-basis: 100%;
   }
+  #mapDialog .title {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #mapDialog .title > div {
+    grid-area: 1 / 1 / 2 / -1;
+    padding-right: 44px;
+  }
+  #mapDialog #close { grid-area: 1 / 2; align-self: start; }
   #legSwitch {
     margin-left: 0;
     margin-right: 0;
-    max-width: calc(100% - 128px);
+    width: 100%;
+    min-width: 0;
     padding: 0 3px;
   }
   #areaSwitch {
@@ -1576,6 +1670,16 @@ h3 {
   #close {
     margin-left: auto;
   }
+}
+
+@media (max-width: 540px) {
+  #mapDialog .title :is(#legSwitch, #areaSwitch) {
+    grid-column: 1 / -1;
+    margin: 0;
+    height: 36px;
+  }
+  #mapDialog .keys { flex-wrap: wrap; gap: 4px 10px; }
+  #mapDialog .keys span { white-space: nowrap; }
 }
 
 .legend,
@@ -1655,10 +1759,13 @@ footer:has(:is(#modeMenu, #options):not([hidden])) #hint {
     grid-template-columns: 1fr;
   }
   #fullWalks button {
+    display: grid;
+    gap: 2px;
+    justify-content: start;
     padding: 7px 10px;
   }
   #fullWalks small {
-    display: inline;
-    margin-left: 6px;
+    display: block;
+    margin: 0;
   }
 }

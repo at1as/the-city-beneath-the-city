@@ -37,11 +37,11 @@ export async function loadCrowd(progressive = false) {
         for (let i = 0; i < data.length; i++) out[i] = data.charCodeAt(i)
         return out
       }
-      return new Uint8Array(await (await fetch(packed)).arrayBuffer())
+      return new Uint8Array(await (await fetch(packed, { priority: 'low' })).arrayBuffer())
     })(),
   ])
   const bytes = progressive ? await inflateBytes(raw) : inflateSync(raw)
-  return unpack(bytes, map, progressive ? 6 : 0)
+  return unpack(bytes, map, progressive ? 2 : 0)
 }
 async function unpack(bytes, map, yieldEvery = 0) {
   const data = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)

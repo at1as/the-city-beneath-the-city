@@ -63,7 +63,7 @@ const north = [
   [70.1, 76.9, 'Chez Chili     四川菜', '#552d20', '#ff8e60', '#a0785e', 2, 'blade'],
   [76.9, 80.46, 'Dumplings', black, '#f5cc65', '#9c7358', 2, 'canopy'],
 ]
-export function street(scene, art, stock, glazing) {
+export async function street(scene, art, stock, glazing, pause) {
   const block = new T.Group()
   scene.add(block)
   const { box: B, pole: C, plane: P, rod: R, shade: S, add, finish } = stage(block)
@@ -655,6 +655,7 @@ export function street(scene, art, stock, glazing) {
   for (const shop of frontages) storefront(1, shop)
   for (const shop of north) storefront(-1, shop)
   finish()
+  await pause()
 
   // Saint-Urbain has a broad pale pedestrian crossing flush with the paving,
   // bounded by dark kerbs, with the stop line further up the asphalt.
@@ -898,6 +899,7 @@ export function street(scene, art, stock, glazing) {
     }),
   )
   finish()
+  await pause()
   function building(l, w, h, clr, n = 5, depth = 13) {
     blockFace(l, w, h, depth, clr)
     for (let i = 0; i < n; i++)
@@ -1325,6 +1327,7 @@ export function street(scene, art, stock, glazing) {
       )
     }
   finish()
+  await pause()
 
   const leaves = art('honey locust', 512, 512, (g) => {
     // Build an irregular branching silhouette with a lush leafy interior so canopies
@@ -1723,6 +1726,7 @@ export function street(scene, art, stock, glazing) {
     }
   }
   finish()
+  await pause()
   // Street signs face both directions, with service brackets and lit shop windows.
   function projecting(u, side, h, w, H, text, bg, color) {
     const l = lane(u, side * 3.843)
@@ -1963,6 +1967,7 @@ export function street(scene, art, stock, glazing) {
   cornerPost.b(0, 3.701, 0, 1.336, 0.265, 0.103, black)
   cornerPost.p(0, 3.701, 0.061, 1.251, 0.251, sign('⟵', black, cream, '600 @ Arial', 119))
   finish()
+  await pause()
 
   function parked(x, z, color, rot) {
     const l = frame(x, z, rot)
@@ -2098,5 +2103,6 @@ export function street(scene, art, stock, glazing) {
     S(...l.pos(0, 0, 0), 5, 8.516, 0.94)
   }
   finish()
+  await pause()
   streetLight(scene, block, leaves)
 }

@@ -1,4 +1,6 @@
 import './walk.css'
+import { french } from './fr-CA.js'
+import { t, isFrench, distance, collisions } from './locale.js'
 import { landingOffset } from './elevations.js'
 import { loadFinishes } from './finishes.js'
 import { loadCrowd, crowdInlined } from './avatar.js'
@@ -41,6 +43,8 @@ import {
 } from './network.js'
 import { $, goals, buildMap, updateMap, track } from './map.js'
 
+Object.assign(window.walkUI.messages, french)
+const { translate } = window.walkUI
 const canvas = $('#view'),
   dialog = $('#mapDialog'),
   aboutModal = $('#aboutModal'),
@@ -113,7 +117,13 @@ function saveCompletion(routeId, sec, clean) {
 let joyX = 0,
   joyY = 0,
   dirty = false
-const distance = (n) => (n > 1000 ? (n / 1000).toFixed(2) + ' km' : Math.max(1, Math.round(n)) + ' m')
+function timeLeft(seconds) {
+  return isFrench() ? 'Reste ' + formatClock(seconds) : formatClock(seconds) + ' left'
+}
+function hintCount(n) {
+  if (isFrench()) return n + (n > 1 ? ' indices' : ' indice')
+  return n + (n === 1 ? ' hint' : ' hints')
+}
 function route() {
   trip = itinerary(pos, goal.to)
   s = 0
@@ -127,8 +137,8 @@ function refresh() {
   const stop = trip.marks.find((m) => m.s > s + 1)
   const outside = edge.kind === 'outside' || edge.kind === 'street'
   const nearFork = Math.hypot(pos.x - fork.x, pos.z - fork.z) < 12
-  $('#here h1').textContent = section.name
-  $('#next').textContent =
+  $('#here h1').textContent = t(section.name)
+  const direction =
     remaining < 0.05 && goal.to === atrium
       ? 'Atrium · Tour Ouest and Tour Est'
       : remaining > 0.05 && streetTrip && goal.to === atrium
@@ -228,25 +238,27 @@ function refresh() {
                                       : nearFork
                                         ? 'Desjardins · indoors   /   Chinatown · Saint-Urbain exit'
                                         : stop && (mode === 'guided' || hintPulseLeft > 0)
-                                          ? stop.node.mark + '  ·  ' + distance(stop.s - s)
+                                          ? t(stop.node.mark) + '  ·  ' + distance(stop.s - s)
                                           : section.notes
-  $('#goal').textContent = goal.name
+  $('#next').textContent = t(direction)
+  const destination = t(goal.name)
+  $('#goal').textContent = destination
   $('#hint').style.visibility = playing ? 'hidden' : 'visible'
   $('#distance').textContent =
     remaining < 0.05
-      ? 'Arrived at'
+      ? t('Arrived at')
       : isManualMode() && hintPulseLeft <= 0
         ? mode === 'timed'
-          ? (runPar - runTime >= 0 ? formatClock(runPar - runTime) + ' left' : 'Overtime')
+          ? (runPar - runTime >= 0 ? timeLeft(runPar - runTime) : t('Overtime'))
           : mode === 'notouch'
-            ? runBumps + (runBumps === 1 ? ' bump' : ' bumps')
-            : 'To'
-        : distance(remaining) + '  ·  ' + Math.max(1, Math.round(remaining / 1.4 / 60 / speed)) + ' min to'
-  $('#play span').textContent = playing ? 'Pause' : remaining < 0.05 ? 'Return' : 'Walk'
+            ? collisions(runBumps)
+            : t('To')
+        : distance(remaining) + '  ·  ' + Math.max(1, Math.round(remaining / 1.4 / 60 / speed)) + (isFrench() ? ' min' : ' min to')
+  $('#play span').textContent = t(playing ? 'Pause' : remaining < 0.05 ? 'Return' : 'Walk')
   $('#play path').setAttribute('d', playing ? 'M5 4H10V20H5Z M14 4H19V20H14Z' : 'M5 3L21 12L5 21Z')
   $('#speed').textContent = speed + '×'
   const modeBtn = $('#modeBtn')
-  $('#modeLabel').textContent = modeMeta().label
+  $('#modeLabel').textContent = t(modeMeta().label)
   modeBtn.classList.toggle('guided', mode === 'guided')
   $('#hintBtn').hidden = !isManualMode()
   const badge = $('#missionBadge')
@@ -256,25 +268,24 @@ function refresh() {
       const left = runPar - runTime
       badge.classList.toggle('warn', left < 30)
       badge.textContent =
-        (left >= 0 ? formatClock(left) + ' left' : 'Overtime +' + formatClock(-left)) +
+        (left >= 0 ? timeLeft(left) : t('Overtime') + ' +' + formatClock(-left)) +
         ' · ' +
-        goal.name
+        destination
     } else if (mode === 'notouch') {
       badge.classList.toggle('warn', runBumps > 0)
       badge.textContent =
-        runBumps +
-        (runBumps === 1 ? ' bump' : ' bumps') +
+        collisions(runBumps) +
         ' · ' +
-        goal.name +
+        destination +
         ' · ' +
         formatClock(runTime)
     } else {
       badge.classList.remove('warn')
       badge.textContent =
-        goal.name +
+        destination +
         ' · ' +
         formatClock(runTime) +
-        (hintsUsed ? ' · ' + hintsUsed + (hintsUsed === 1 ? ' hint' : ' hints') : '')
+        (hintsUsed ? ' · ' + hintCount(hintsUsed) : '')
     }
   } else {
     badge.hidden = true
@@ -394,10 +405,7 @@ function recordBump(kind) {
   sound.bump()
   const el = $('#bumpToast')
   el.textContent =
-    (kind === 'person' ? 'Bumped a commuter' : 'Bumped a wall') +
-    ' · ' +
-    runBumps +
-    (runBumps === 1 ? ' bump' : ' bumps')
+    t(kind === 'person' ? 'Bumped a commuter' : 'Bumped a wall') + ' · ' + collisions(runBumps)
   el.hidden = false
   refresh()
 }
@@ -421,27 +429,31 @@ function showArrival() {
   playing = false
   sound.chime()
   if (isManualMode()) saveCompletion(recordRouteId, runTime, mode === 'notouch' && runBumps === 0)
+  renderArrival()
+}
+function renderArrival() {
   let rank = 'Reached'
   if (mode === 'guided') rank = 'Guided'
-  else if (mode === 'notouch') rank = runBumps === 0 ? 'Clean run' : runBumps + ' bumps'
+  else if (mode === 'notouch') rank = runBumps === 0 ? 'Clean run' : collisions(runBumps)
   else if (mode === 'timed') rank = runTime <= runPar ? 'Under par' : 'Over time'
   else if (hintsUsed === 0) rank = 'No hints'
-  $('#arrivalRank').textContent = rank
-  $('#arrivalTitle').textContent = goal.name
+  $('#arrivalRank').textContent = t(rank)
+  $('#arrivalTitle').textContent = t(goal.name)
   $('#arrivalRoute').textContent =
-    runFromName + ' → ' + goal.name + ' · ' + distance(runOptimalDist) + ' optimal'
-  $('#stat1Label').textContent = 'Time'
+    t(runFromName) + ' → ' + t(goal.name) + ' · ' +
+    (isFrench() ? 'Trajet optimal de ' + distance(runOptimalDist) : distance(runOptimalDist) + ' optimal')
+  $('#stat1Label').textContent = t('Time')
   $('#statTime').textContent = formatClock(runTime)
-  $('#stat2Label').textContent = 'Walked'
+  $('#stat2Label').textContent = t('Walked')
   $('#statDist').textContent = distance(Math.max(runWalked, runOptimalDist))
   if (mode === 'notouch') {
-    $('#stat3Label').textContent = 'Bumps'
+    $('#stat3Label').textContent = t('Bumps')
     $('#statHints').textContent = String(runBumps)
   } else if (mode === 'timed') {
-    $('#stat3Label').textContent = 'Par'
+    $('#stat3Label').textContent = t('Par')
     $('#statHints').textContent = formatClock(runPar)
   } else {
-    $('#stat3Label').textContent = 'Hints'
+    $('#stat3Label').textContent = t('Hints')
     $('#statHints').textContent = String(hintsUsed)
   }
   // Populate starting-location selector for exploring from here or any landmark.
@@ -449,12 +461,12 @@ function showArrival() {
   sel.replaceChildren()
   const stay = document.createElement('option')
   stay.value = 'here'
-  stay.textContent = 'Stay here (' + goal.name + ')'
+  stay.textContent = t('Stay here') + ' (' + t(goal.name) + ')'
   sel.append(stay)
   LANDMARKS.forEach((lm, idx) => {
     const opt = document.createElement('option')
     opt.value = String(idx)
-    opt.textContent = lm.name
+    opt.textContent = t(lm.name)
     sel.append(opt)
   })
   $('#hintCard').hidden = true
@@ -789,13 +801,13 @@ function renderChallengeList() {
     if (i === activeChallengeIdx) b.className = 'selected'
     const done = progress[c.id]
     const pill = done
-      ? '✓ ' + formatClock(done.best) + (done.clean ? ' · Clean' : '')
+      ? '✓ ' + formatClock(done.best) + (done.clean ? (isFrench() ? ' · Sans collision' : ' · Clean') : '')
       : distance(challengeLength(c))
     b.innerHTML =
       '<strong>' +
-      c.title +
+      t(c.title) +
       '</strong><span>' +
-      c.blurb +
+      t(c.blurb) +
       '</span><small>' +
       pill +
       '</small>'
@@ -843,7 +855,7 @@ function openModeMenu() {
   modeMenu.append(hr)
   const head2 = document.createElement('div')
   head2.className = 'menuHead'
-  head2.textContent = 'Routes'
+  head2.textContent = t('Routes')
   modeMenu.append(head2)
   const pickBtn = document.createElement('button')
   pickBtn.innerHTML = '<strong>Choose a route…</strong><span>Curated X → Y runs and trials</span>'
@@ -856,6 +868,7 @@ function openModeMenu() {
   randBtn.innerHTML = '<strong>Random X → Y</strong><span>Drop into a random landmark pair</span>'
   randBtn.onclick = () => startRandom(mode)
   modeMenu.append(pickBtn, randBtn)
+  translate(modeMenu)
   modeMenu.hidden = false
   $('#modeBtn').setAttribute('aria-expanded', 'true')
 }
@@ -962,7 +975,7 @@ $('#dest').onclick = () => {
   options.replaceChildren()
   for (const g of goals) {
     const b = document.createElement('button')
-    b.textContent = g.name
+    b.textContent = t(g.name)
     if (g === goal) b.className = 'active'
     const d = document.createElement('small')
     d.textContent = distance(itinerary(pos, g.to).length)
@@ -987,7 +1000,7 @@ function syncSoundBtn() {
   const m = sound.muted
   soundBtn.classList.toggle('muted', m)
   soundBtn.setAttribute('aria-pressed', String(!m))
-  soundBtn.title = m ? 'Unmute sound (U)' : 'Mute sound (U)'
+  soundBtn.title = t(m ? 'Unmute sound (U)' : 'Mute sound (U)')
 }
 soundBtn.onclick = () => {
   sound.toggle()
@@ -1111,6 +1124,24 @@ stick.onlostpointercapture = (e) => {
 }
 const held = (...names) => Number(names.some((k) => keys.has(k)))
 
+// Keep the same walk, camera, timer, audio and progress on a language change.
+translate()
+window.addEventListener('walklanguage', () => {
+  syncSoundBtn()
+  renderChallengeList()
+  if (!trip) return
+  if (!$('#hintCard').hidden) {
+    $('#hintText').textContent = buildSignpostHint(pos, trip, s, nearest(pos).edge, goal.name)
+  }
+  if (!$('#arrival').hidden) {
+    const selected = $('#exploreFrom').value
+    renderArrival()
+    $('#exploreFrom').value = selected
+  }
+  $('#landmarkToast').hidden = $('#bumpToast').hidden = true
+  refresh()
+})
+
 export async function boot() {
   // Check the actual game canvas before downloading textures and the crowd.
   let renderer
@@ -1124,34 +1155,35 @@ export async function boot() {
     )
     return
   }
-  const status = $('#loading span')
+  const { progress: loadStep } = window.walkUI
+  loadStep(2, 'Loading textures…')
   const atlas = new Image(),
     stationAtlas = new Image()
   stationAtlas.src = stationUrl
   atlas.src = merchUrl
-  // The hosted crowd is optional. Handle failures even while core assets load.
-  const crowdPromise = loadCrowd(!crowdInlined).catch((error) => {
-    if (crowdInlined) throw error
-    console.error('Crowd load failed:', error)
-    return null
-  })
   const coreReady = Promise.all([
     loadFinishes(),
     document.fonts.ready,
     atlas.decode(),
     stationAtlas.decode(),
   ])
-  let crowd = null
+  // Give the small, essential textures the connection first. The hosted
+  // pedestrian models can download while we assemble the walk.
+  let crowd = null, crowdPromise
   if (crowdInlined) {
-    ;[crowd] = await Promise.all([crowdPromise, coreReady])
+    ;[crowd] = await Promise.all([loadCrowd(), coreReady])
   } else {
     await coreReady
+    crowdPromise = loadCrowd(true).catch((error) => {
+      console.error('Crowd load failed:', error)
+      return null
+    })
   }
-  if (status) status.textContent = 'Building the walk…'
-  const { scene, camera, draw, resize } = setupRenderer(renderer),
-    animate = world(scene, atlas, stationAtlas, crowd),
-    floorArrow = createFloorArrow(scene)
-  if (!crowdInlined) {
+  loadStep(3, 'Building the passages…')
+  const { scene, camera, draw, resize } = setupRenderer(renderer)
+  const animate = await world(scene, atlas, stationAtlas, crowd, loadStep)
+  const floorArrow = createFloorArrow(scene)
+  if (crowdPromise) {
     crowdPromise
       .then((loaded) => loaded && animate.attachCrowd(loaded))
       .catch((err) => console.error('Could not add pedestrians:', err))
@@ -1280,7 +1312,7 @@ export async function boot() {
             lastLandmarkZone = zoneName
             if (runWalked > 18 && zoneName !== goal.name) {
               const lt = $('#landmarkToast')
-              lt.textContent = 'Entered ' + zoneName
+              lt.textContent = (isFrench() ? 'Vous entrez dans le secteur ' : 'Entered ') + t(zoneName)
               lt.hidden = false
               landmarkToastLeft = 3.2
             }
@@ -1296,7 +1328,7 @@ export async function boot() {
           }
           const offTrack = rem > runBestDist + 22
           if (!toastDismissed && $('#hintCard').hidden && (offTrack || runStuckTime > 22)) {
-            $('#hintToastMsg').textContent = offTrack ? 'Going the wrong way?' : 'Need a hint?'
+            $('#hintToastMsg').textContent = t(offTrack ? 'Going the wrong way?' : 'Need a hint?')
             $('#hintToast').hidden = false
           }
           if (rem < 7.5 && runWalked > 25) showArrival()
@@ -1310,14 +1342,14 @@ export async function boot() {
       if (showGuide) {
         const delta = wayfinderBearing(pos, yaw, trip, s)
         $('#compassArrow').style.transform = 'rotate(' + ((-delta * 180) / Math.PI).toFixed(1) + 'deg)'
-        $('#compassDir').textContent = turnPhrase(delta)
+        $('#compassDir').textContent = t(turnPhrase(delta))
         const nextMark = trip.marks.find((m) => m.s > s + 6)
         $('#compassSub').textContent =
-          (nextMark?.node.mark || goal.name) + ' · ' + distance(Math.max(1, (nextMark?.s ?? trip.length) - s))
+          t(nextMark?.node.mark || goal.name) + ' · ' + distance(Math.max(1, (nextMark?.s ?? trip.length) - s))
         const pulseEl = $('#compassPulse')
         if (isManualMode() && hintPulseLeft > 0) {
           pulseEl.hidden = false
-          pulseEl.textContent = Math.ceil(hintPulseLeft) + 's'
+          pulseEl.textContent = Math.ceil(hintPulseLeft) + (isFrench() ? ' s' : 's')
         } else {
           pulseEl.hidden = true
         }

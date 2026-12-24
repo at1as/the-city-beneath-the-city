@@ -57,8 +57,9 @@
   background: #0b1418c9;
 }
 #loading .pill:hover { background: #37454a; }
-#loading.choosing > span { display: none; }
-#loading > span { color: var(--bright); }
+#loading.choosing .loadMeter { display: none; }
+#loading .loadMeter { margin-top: 24px; color: var(--bright); }
+#loading:lang(fr) .walkSummary { max-width: min(47ch, 44vw); }
 #loading .loadKeys { justify-content: start; color: #e4e9e4; }
 #loading #launchHelp { margin-top: 20px; }
 #loading #launchHelp h2 { color: #fff; }
@@ -67,8 +68,15 @@
   #loading h1 { font-size: clamp(33px, 6vw, 52px); }
   #loading small { margin-bottom: 9px; }
   #loading .walkSummary { max-width: min(42ch, 55vw); font-size: 14px; margin-top: 10px; }
-  #loading .introActions { margin-top: 14px; }
+  #loading .introActions, #loading .loadMeter { margin-top: 14px; }
+  #loading:lang(fr) .walkSummary { max-width: min(48ch, 55vw); }
   #loading .loadKeys { margin-top: 12px; }
+}
+@media (max-height: 400px) and (orientation: landscape) {
+  #loading { padding-block: 12px; }
+  #loading .loadKeys { display: none; }
+  #loading .walkSummary { line-height: 1.35; }
+  #loading .introActions button { font-size: 13px; padding-inline: 12px; }
 }
 @media (orientation: portrait), (max-width: 560px) {
   #loading {
@@ -81,7 +89,9 @@
   #loading small { font-size: 11px; margin-bottom: 12px; text-shadow: 0 1px 4px #000; }
   #loading h1 { font-size: min(11.8vw, 78px); }
   #loading .walkSummary { max-width: 46ch; margin-top: 14px; }
-  #loading .introActions { width: min(100%, 420px); margin-top: 20px; }
+  #loading:lang(fr) .walkSummary { max-width: 46ch; }
+  #loading .introActions, #loading .loadMeter { width: min(100%, 420px); margin-top: 20px; }
+  #loading .loadMeter { min-height: 100px; }
   #loading .primaryBtn { width: 100%; }
   #loading .pill { flex: 1; padding: 0 5px; white-space: nowrap; }
   #loading .loadKeys { margin-top: 18px; font-size: 12px; }
@@ -95,6 +105,6 @@
       url('./assets/centre-eaton.jpg') center top / auto 36svh no-repeat var(--shade);
   }
   #loading .walkSummary { font-size: 14px; line-height: 1.4; }
-  #loading .introActions { margin-top: 15px; }
+  #loading .introActions, #loading .loadMeter { margin-top: 15px; }
   #loading .loadKeys { margin-top: 12px; }
 }

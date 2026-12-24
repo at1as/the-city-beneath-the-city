@@ -9,6 +9,7 @@ try {
 } catch { /* Graphics may be disabled entirely. */ }
 
 function loadGame() {
+  window.walkUI.progress(1, 'Loading the game…')
   const game = document.createElement('script')
   game.type = 'module'
   game.src = entry

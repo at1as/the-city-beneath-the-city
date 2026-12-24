@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { t, isFrench } from './locale.js'
 import {
   start,
   gare,
@@ -160,6 +161,17 @@ export function buildSignpostHint(pos, trip, s, edge, goalName) {
   const remaining = Math.max(1, Math.round(trip.length - s))
   const ahead = trip.sample(Math.min(trip.length, s + 14))
   const dy = ahead.y - pos.y
+  if (isFrench()) {
+    const up = ' Montez par l’escalier ou l’escalier mécanique.'
+    const down = ' Descendez par le prochain escalier ou escalier mécanique.'
+    const change = dy > 1.2 ? up : dy < -1.2 ? down : ''
+    const notes = edge.section.notes ? ' ' + t(edge.section.notes) + '.' : ''
+    if (nextStop?.node.mark && nextStop.node.mark !== edge.section.name) {
+      const metres = Math.max(10, Math.round(nextStop.s - s))
+      return `Prochain repère à environ ${metres} m — ${t(nextStop.node.mark)}.${change}${notes}`
+    }
+    return `Il vous reste environ ${remaining} m avant d’arriver à destination (${t(goalName)}).${change}${notes}`
+  }
   const levelCue =
     dy > 1.2
       ? ' Take the stairs or escalators up.'

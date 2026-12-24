@@ -11,6 +11,12 @@
 
 What fascinates me about places like Kowloon Walled City is how people learn their way around. In Montréal, you can step through a pair of glass doors, follow a bend in a shopping arcade and suddenly find yourself in a railway station. I wanted to see how much of that journey you could recognize with the map put away.
 
+## Jouer en français
+
+[La ville sous la ville](https://www.jasonwillems.com/the-city-beneath-the-city/?lang=fr) s’ouvre en français si votre navigateur est réglé en français. Touchez **FR** ou **EN** à l’accueil ou dans le menu **i** pour changer de langue sans perdre votre place.
+
+The game remembers your choice on this device. Add `?lang=fr` or `?lang=en` to share a language-specific link. Existing walks also accept `&lang=fr`, for example `?walk=eaton-chinatown&lang=fr`.
+
 ## Pick a walk
 
 Press **Start** for the 594 m walk to Gare Centrale. Choose **Guided tour** to follow the arrow hands-free, or **Modes & routes** to go farther.

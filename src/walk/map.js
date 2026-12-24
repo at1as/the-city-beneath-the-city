@@ -1,3 +1,4 @@
+import { t as translateLabel, decimal, isFrench } from './locale.js'
 import { groundPlan, galleryPillars, unit015, aisleZ } from './eastPlan.js'
 import { alignment } from './evidence.js'
 import { views, streetRefs, streetTour, alleyTrees, streetPoint } from './streetPlan.js'
@@ -156,14 +157,16 @@ export function buildMap(jump) {
     const { metres } = alignment(t)
     const btn = document.createElement('button')
     btn.dataset.walk = key
-    btn.innerHTML =
-      '<strong>Eaton → ' +
-      (i ? 'Chinatown' : 'Desjardins') +
-      '</strong><small>' +
-      (t.length / 1000).toFixed(2) +
-      ' km · ' +
-      metres.Reconstructed.toFixed(1) +
-      ' m inferred</small>'
+    const title = document.createElement('strong')
+    const summary = document.createElement('small')
+    btn.append(title, summary)
+    function localizeRoute() {
+      title.textContent = 'Eaton → ' + (i ? translateLabel('Chinatown') : 'Desjardins')
+      summary.textContent = decimal(t.length / 1000, 2) + ' km · ' +
+        decimal(metres.Reconstructed, 1) + (isFrench() ? ' m par déduction' : ' m inferred')
+    }
+    localizeRoute()
+    window.addEventListener('walklanguage', localizeRoute)
     btn.onclick = () => jump(start, key)
     $('#fullWalks').append(btn)
   }
@@ -283,7 +286,7 @@ function updateMarkers(position, yaw) {
           ')',
   )
   $('#cursor').style.display = local ? '' : 'none'
-  $('#detailStatus').textContent = local ? 'Your position' : 'You are outside this leg'
+  $('#detailStatus').textContent = translateLabel(local ? 'Your position' : 'You are outside this leg')
   $('#dot').setAttribute(
     'transform',
     'translate(' + position.x + ' ' + position.z + ') rotate(' + (-yaw * 180) / Math.PI + ')',
@@ -682,7 +685,7 @@ function showDetail(show) {
                 : onStationPlan
                   ? 'PVM to Gare'
                   : 'Eaton to PVM'
-  $('h2').textContent = show
+  $('#mapDialog h2').textContent = show
     ? onGuyPlan
       ? onGuyPlan === 'des'
         ? 'Guy-Favreau to Desjardins'
@@ -701,6 +704,7 @@ function showDetail(show) {
                   ? 'Place Ville Marie to Gare Centrale'
                   : 'Eaton to Place Ville Marie'
     : 'Walking routes'
+  window.walkUI.translate($('#mapDialog .title'))
 }
 function buildDetail(jump) {
   for (const { label, url } of [
@@ -762,6 +766,11 @@ function buildDetail(jump) {
       )
   })
   drawDetail(false, false, false, false, true)
+  window.addEventListener('walklanguage', () => {
+    // Reformat distances and the source legend for the currently selected leg.
+    drawDetail(onStationPlan, onBonaPlan, onVictoriaPlan, onPalaisPlan, onArmesPlan, onStreetPlan, onGuyPlan, true)
+    if (current) updateMarkers(current.position, current.yaw)
+  })
 }
 function drawDetail(
   rail,
@@ -771,8 +780,10 @@ function drawDetail(
   est = false,
   street = false,
   guy = false,
+  force = false,
 ) {
   if (
+    !force &&
     onStationPlan === rail &&
     onBonaPlan === bon &&
     onVictoriaPlan === vic &&
@@ -850,7 +861,7 @@ function drawDetail(
   $('#palSources').hidden = !pal
   $('#vicSources').hidden = !vic
   $('#bonaSources').hidden = !bon
-  $('#metres').textContent = 'Leg · ' + Math.round(localTrip.length) + ' m'
+  $('#metres').textContent = translateLabel('Leg') + ' · ' + Math.round(localTrip.length) + ' m'
   $('#stationSources').hidden = !rail
   $('#eatonSources').hidden = guy || street || rail || bon || vic || pal || est
   $('#waypoints').replaceChildren()
@@ -1011,7 +1022,7 @@ function drawDetail(
     if (!metres[src]) continue
     const item = document.createElement('span')
     item.dataset.source = src
-    item.textContent = label + ' · ' + metres[src].toFixed(1) + ' m'
+    item.textContent = translateLabel(label) + ' · ' + decimal(metres[src], 1) + ' m'
     key.append(item)
   }
   // Use the same runs for the legend and the path. Keep a single dash
@@ -1141,4 +1152,6 @@ function drawDetail(
                   ? 231
                   : 174) +
     '">25 m</text></svg>'
+  window.walkUI.translate(detail)
+  window.walkUI.translate($('#waypoints'))
 }

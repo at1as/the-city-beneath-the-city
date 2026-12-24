@@ -37,7 +37,7 @@
             el.style.display = 'none'
           }
         }
-        $('#loading span').hidden = true
+        $('.loadMeter').hidden = true
         $('.loadKeys').remove()
         $('#launchTitle').textContent = title
         $('#launchAdvice').textContent = advice
@@ -46,6 +46,7 @@
           $('#openGame').href = location.href
           $('#openGame').hidden = false
         }
+        window.walkUI?.translate(loading)
         $('#launchHelp').hidden = false
         $('#launchTitle').focus()
       }
@@ -83,6 +84,7 @@
           the Palais des congrès. At Complexe Guy-Favreau, stay underground to reach Complexe
           Desjardins or head outside for Chinatown.
         </p>
+        <p lang="fr-CA">Parcourez le Montréal souterrain du Centre Eaton au complexe Desjardins ou au quartier chinois. Pour jouer ou faire la visite guidée, activez JavaScript dans un navigateur compatible avec WebGL 2.</p>
         <p>Enable JavaScript in a browser with WebGL 2 to play or take the guided tour.</p>
       </main>
     </noscript>
@@ -95,7 +97,10 @@
         underground city (RÉSO) at 1:1 scale. Follow the corridors through Place Ville Marie,
         then keep walking to Complexe Desjardins or Chinatown.
       </p>
-      <span role="status">Building the walk…</span>
+      <div class="loadMeter">
+        <span id="loadStatus" role="status">Loading the game…</span>
+        <progress id="loadProgress" max="14" value="0" aria-labelledby="loadStatus"></progress>
+      </div>
       <div class="loadKeys">
         <span class="touchTip">Use the joystick to walk. Drag the scene to look around.</span>
         <span><kbd>WASD</kbd> Walk</span>
@@ -103,6 +108,7 @@
         <span><kbd>M</kbd> Map</span>
         <span><kbd>Shift</kbd> Speed</span>
       </div>
+      <button class="language" data-language lang="fr-CA" aria-label="Français">FR</button>
       <section id="launchHelp" hidden aria-labelledby="launchTitle">
         <h2 id="launchTitle" tabindex="-1"></h2>
         <p id="launchAdvice"></p>
@@ -161,6 +167,7 @@
       <div id="introCard" hidden role="region" aria-label="Start exploring">
         <div class="introHead">
           <span class="tag"><i></i>RÉSO <b>MONTRÉAL</b></span>
+          <button class="language" data-language lang="fr-CA" aria-label="Français">FR</button>
           <button id="introClose" class="iconX" aria-label="Dismiss">×</button>
         </div>
         <h2>The City Beneath the City</h2>
@@ -220,6 +227,7 @@
       <div class="aboutCard">
         <div class="welcomeHead">
           <span class="tag"><i></i>MONTRÉAL <b>· RÉSO</b></span>
+          <button class="language" data-language lang="fr-CA" aria-label="Français">FR</button>
           <button id="aboutCloseTop" class="iconX" aria-label="Close">×</button>
         </div>
         <h2>The City Beneath the City</h2>
@@ -849,6 +857,116 @@
         >) <span> / </span> STM plans <span id="source"></span>
       </div>
     </dialog>
+    <script>
+      // The hosted entrance must also work when the 3D module fails to download.
+      window.walkUI = (() => {
+        const messages = {
+          "The City Beneath the City | Montréal Underground City (RÉSO)": "La ville sous la ville | Le Montréal souterrain (RÉSO)",
+          "Walk through Montréal’s underground city": "Promenade dans le Montréal souterrain",
+          "MONTRÉAL · 1:1 UNDERGROUND CITY": "MONTRÉAL · RÉSO À L’ÉCHELLE 1:1",
+          "The City": "La ville",
+          "Beneath the City": "sous la ville",
+          "Can you find Gare Centrale from Centre Eaton using only the signs? Explore Montréal’s underground city (RÉSO) at 1:1 scale. Follow the corridors through Place Ville Marie, then keep walking to Complexe Desjardins or Chinatown.": "Du Centre Eaton, saurez-vous trouver la gare Centrale en suivant seulement les panneaux? Explorez le Montréal souterrain à l’échelle 1:1. Passez par la Place Ville Marie, puis poursuivez jusqu’au complexe Desjardins ou au quartier chinois.",
+          "Building the walk…": "Préparation du trajet…",
+          "Use the joystick to walk. Drag the scene to look around.": "Déplacez-vous avec la manette et glissez le doigt pour regarder autour de vous.",
+          "Walk": "Marcher",
+          "Drag": "Glisser",
+          "Look": "Regarder",
+          "Map": "Plan",
+          "Shift": "Maj",
+          "Speed": "Vitesse",
+          "Try again": "Réessayer",
+          "See the routes and screenshots": "Voir les trajets et les captures d’écran",
+          "More games by Jason Willems": "D’autres jeux de Jason Willems",
+          "Open in a new tab ↗": "Ouvrir dans un nouvel onglet ↗",
+          "Start · 594 m": "Départ · 594 m",
+          "Guided tour": "Visite guidée",
+          "Modes & routes": "Modes et trajets",
+          "Playing requires WebGL 2": "WebGL 2 est requis pour jouer",
+          "To walk in 3D, enable graphics acceleration or try another browser. You can still explore the routes below.": "Pour vous promener en 3D, activez l’accélération graphique ou essayez un autre navigateur. Vous pouvez quand même consulter les trajets ci-dessous.",
+          "The game couldn’t start": "Le jeu n’a pas pu démarrer",
+          "The game files didn’t finish downloading. Check your connection and try again.": "Le téléchargement du jeu a été interrompu. Vérifiez votre connexion et réessayez.",
+          "This walk needs WebGL 2": "Cette promenade nécessite WebGL 2",
+          "Your browser couldn’t start 3D graphics. Enable hardware acceleration or try a different browser or device.": "Votre navigateur n’a pas pu afficher la scène en 3D. Activez l’accélération matérielle ou essayez un autre navigateur ou appareil.",
+          "The walk couldn’t load": "Impossible de charger le trajet",
+          "Try reopening the downloaded file. If this keeps happening, download a fresh copy.": "Rouvrez le fichier téléchargé. Si le problème persiste, téléchargez-le de nouveau.",
+          "Check your connection and try again. If this keeps happening, reload the page in another browser.": "Vérifiez votre connexion et réessayez. Si le problème persiste, ouvrez la page dans un autre navigateur.",
+          "Loading the game…": "Chargement du jeu…",
+          "Loading textures…": "Chargement des textures…",
+          "Building the passages…": "Construction des passages…",
+          "Setting up the first view…": "Préparation de la vue en 3D…"
+        }
+        const root = document.documentElement
+        const language = value => /^(fr|en)(-|$)/i.exec(value)?.[1].toLowerCase()
+        const url = new URL(location.href)
+        let saved
+        try { saved = localStorage.getItem('resoLanguage') } catch { /* Storage is optional. */ }
+        const initial = language(url.searchParams.get('lang')) || language(saved) ||
+          language(navigator.language) || 'en'
+        const french = () => root.lang === 'fr-CA'
+        const original = new WeakMap()
+        // Remember source text per node so switching back restores whitespace,
+        // inline formatting, keyboard shortcuts and SVG labels without reloading.
+        function translate(element = document.body) {
+          const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+          function apply(node) {
+            const value = node.nodeValue
+            if (!value?.trim()) return
+            const en = original.get(node) ?? value
+            const key = en.trim().replace(/\s+/g, ' ')
+            if (!Object.hasOwn(messages, key)) return
+            original.set(node, en)
+            const next = french() ? en.replace(en.trim(), messages[key]) : en
+            if (value !== next) node.nodeValue = next
+          }
+          while (walker.nextNode()) {
+            const node = walker.currentNode
+            if (!node.parentElement?.matches('script,style,noscript')) apply(node)
+          }
+          for (const target of element.querySelectorAll('[aria-label], [title]')) {
+            for (const name of ['aria-label', 'title']) {
+              const attr = target.getAttributeNode(name)
+              if (attr) apply(attr)
+            }
+          }
+        }
+        function select(lang) {
+          root.lang = lang + '-CA'
+          translate(document.querySelector('title'))
+          translate()
+          for (const btn of document.querySelectorAll('[data-language]')) {
+            btn.textContent = french() ? 'EN' : 'FR'
+            btn.lang = french() ? 'en-CA' : 'fr-CA'
+            btn.title = french() ? 'English' : 'Français'
+            btn.setAttribute('aria-label', btn.title)
+          }
+          window.dispatchEvent(new Event('walklanguage'))
+        }
+        for (const btn of document.querySelectorAll('[data-language]')) {
+          btn.onclick = () => {
+            const lang = french() ? 'en' : 'fr'
+            try { localStorage.setItem('resoLanguage', lang) } catch {}
+            if (location.protocol === 'http:' || location.protocol === 'https:') {
+              const link = new URL(location.href)
+              link.searchParams.set('lang', lang)
+              try { history.replaceState(history.state, '', link) } catch { /* Restricted embed */ }
+              document.getElementById('openGame')?.setAttribute('href', link.href)
+            }
+            select(lang)
+          }
+        }
+        function progress(step, label) {
+          document.getElementById('loadProgress').value = step
+          if (label) {
+            const status = document.getElementById('loadStatus')
+            status.textContent = label
+            translate(status)
+          }
+        }
+        select(initial)
+        return { messages, translate, progress }
+      })()
+    </script>
     <script type="module" src="./src/walk/main.js"></script>
   </body>
 </html>
